@@ -2,7 +2,7 @@
 import asyncio
 import logging
 
-from .controllers import CONTROLLERS
+from .controllers import CONTROLLERS, Decision
 
 LOG = logging.getLogger(__name__)
 
@@ -36,7 +36,18 @@ class AutoRunner:
                         self.task = None
                         return
                 await asyncio.sleep(0.4 if ting is not None else self.delay)
-                decision = await asyncio.to_thread(decide, ticket) if ting is None else None
+                decision = None
+                if ting is None:
+                    try:
+                        decision = await asyncio.wait_for(asyncio.to_thread(decide, ticket), timeout=2.0)
+                    except Exception as exc:
+                        # Never include policy inputs in logs. A timed-out worker cannot apply moves.
+                        LOG.warning("Mahjong policy fallback: %s", type(exc).__name__)
+                        actions = ticket.view['legal_actions']
+                        priority = {'HU': 0, 'ROLL_DICE': 1, 'DECLARE_TING': 2,
+                                    'SHELVE_GOLD': 3, 'PASS': 4, 'DISCARD': 5}
+                        action = min(actions, key=lambda a: priority.get(a['type'], 6))
+                        decision = Decision(action, '计算超时或失败，使用合法降级操作')
                 async with self.lock:
                     if not self.can_run():
                         return

@@ -12,32 +12,7 @@ from ..solver.thirteen_orphans import ORPHANS
 from .visibility import visible_remaining
 
 
-@lru_cache(maxsize=24_000)
-def _groups(counts: tuple[int, ...], suited: bool) -> frozenset[tuple[int, int, int]]:
-    """Enumerate the local complete sets, incomplete sets and candidate pair."""
-    i = next((i for i, count in enumerate(counts) if count), None)
-    if i is None:
-        return frozenset({(0, 0, 0)})
-    options = [((i,), (0, 0, 0))]
-    if counts[i] >= 2:
-        options += [((i, i), (0, 1, 0)), ((i, i), (0, 0, 1))]
-    if counts[i] >= 3:
-        options.append(((i, i, i), (1, 0, 0)))
-    if suited:
-        for gap in (1, 2):
-            if i + gap < len(counts) and counts[i + gap]:
-                options.append(((i, i + gap), (0, 1, 0)))
-        if i <= 6 and counts[i + 1] and counts[i + 2]:
-            options.append(((i, i + 1, i + 2), (1, 0, 0)))
-    states = set()
-    for tiles, (sets, incomplete, pair) in options:
-        rest = list(counts)
-        for tile in tiles:
-            rest[tile] -= 1
-        for m, t, p in _groups(tuple(rest), suited):
-            if p + pair <= 1:
-                states.add((m + sets, t + incomplete, p + pair))
-    return frozenset(states)
+from ..solver.distance import groups as _groups
 
 
 @lru_cache(maxsize=60_000)
@@ -184,3 +159,12 @@ class AdvancedAI(NormalAI):
 
 
 CONTROLLERS = {"human": HumanController(), "easy": EasyAI(), "normal": NormalAI(), "advanced": AdvancedAI()}
+
+# v1.3 advanced remains available as an unmodified tournament baseline.
+CONTROLLERS['legacy_advanced'] = CONTROLLERS['advanced']
+class StrategicController(PlayerController):
+    def choose(self, view, seat, *, quad_pairs=True):
+        from .advanced import StrategicAI
+        return StrategicAI().choose(view, seat, quad_pairs=quad_pairs)
+
+CONTROLLERS['advanced'] = StrategicController()

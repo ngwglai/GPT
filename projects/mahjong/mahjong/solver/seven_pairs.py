@@ -1,3 +1,6 @@
+from functools import lru_cache
+
+@lru_cache(maxsize=60_000)
 def check_seven_pairs(counts: tuple[int, ...], wildcards: int, quad_as_two_pairs: bool = True) -> bool:
     if sum(counts) + wildcards != 14:
         return False

@@ -1,6 +1,9 @@
+from functools import lru_cache
+
 from .wildcard import meldable
 
 
+@lru_cache(maxsize=60_000)
 def check_standard(counts: tuple[int, ...], wildcards: int) -> bool:
     if wildcards >= 2 and meldable(counts, wildcards - 2):
         return True

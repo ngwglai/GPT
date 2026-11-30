@@ -255,6 +255,7 @@ class Room:
         if reopen:
             return
         self.table = LocalTable(dealer=Seat.EAST, base_score=self.base_score)
+        self.table.rotation_limit = self.rotation_limit
         occupied = {p.seat for p in self.members.values()}
         for seat in Seat:
             if int(seat) not in occupied:
@@ -384,6 +385,7 @@ class Room:
             if not self.view(member)['controls'][control]:
                 raise ClientError('需要玩家在线并入座，由房主开始。')
             self.table = LocalTable(dealer=Seat.EAST, base_score=self.base_score)
+            self.table.rotation_limit = self.rotation_limit
             occupied = {p.seat for p in self.members.values()}
             for seat in Seat:
                 if int(seat) not in occupied:

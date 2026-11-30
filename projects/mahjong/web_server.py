@@ -61,6 +61,7 @@ class LocalTable:
         self.dealer: Seat = dealer
         self.match_id = secrets.token_hex(6)
         self.round_no = 0
+        self.rotation_limit = 0
         self.previous_result: dict | None = None
         self.history: list[dict] = []
         self.total_scores = {seat: Decimal(0) for seat in Seat}
@@ -226,9 +227,25 @@ class LocalTable:
 
     def ai_ticket(self) -> AITicket | None:
         with self._lock:
+            from mahjong.game.advanced import wants_orphans
+            state = self.engine.state
+            if state.phase.name in ('TURN_ACTION', 'WAITING_FOR_RESPONSES'):
+                for target, target_mode in self.control.items():
+                    player = state.players[target]
+                    if target_mode == 'advanced' and not player.picked_orphans and not player.is_declared_ting:
+                        own_view = self.service.view_for(PLAYER_IDS[target])
+                        enabled = wants_orphans(own_view, int(target), quad_pairs=self.engine.rules.quad_as_two_pairs)
+                        if enabled != player.orphan_pickup_enabled:
+                            self.service.set_orphan_pickup(PLAYER_IDS[target], state.round_id, enabled)
             for seat, mode in self.control.items():
                 if mode != "human" and self.engine.legal_actions(seat):
                     view = self.service.view_for(PLAYER_IDS[seat])
+                    changes = sum(r['dealer'] != r['result']['next_dealer'] for r in self.history)
+                    view['match_context'] = {
+                        'base_score': self.engine.scoring.config.base_ping_hu,
+                        'totals': [float(self.total_scores[s]) for s in Seat],
+                        'dealer_changes_left': max(0, 4 * self.rotation_limit - changes) if self.rotation_limit else None,
+                    }
                     return AITicket(seat, mode, self.control_generation[seat], view, self.engine.rules.quad_as_two_pairs)
         return None
 

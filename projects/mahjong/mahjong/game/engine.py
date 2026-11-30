@@ -197,6 +197,7 @@ class GameEngine:
         actions = []
         if p.last_drawn_tile is not None and self._can_hu(seat):
             actions.append(Action(A.HU, seat))
+        waits_by_type = {}
         discardable = [p.last_drawn_tile] if p.is_declared_ting else p.concealed_tiles
         for tile in discardable:
             if tile is None or tile not in p.concealed_tiles:
@@ -205,8 +206,10 @@ class GameEngine:
                 continue
             actions.append(Action(A.DISCARD, seat, (tile.instance_id,)))
             if not p.is_declared_ting:
-                remaining = [t for t in p.concealed_tiles if t != tile]
-                if find_player_waits(self.solver, p, remaining, s.gold_tile_type):
+                if tile.type_id not in waits_by_type:
+                    remaining = [t for t in p.concealed_tiles if t != tile]
+                    waits_by_type[tile.type_id] = find_player_waits(self.solver, p, remaining, s.gold_tile_type)
+                if waits_by_type[tile.type_id]:
                     actions.append(Action(A.DECLARE_TING, seat, (tile.instance_id,)))
         if not orphans_locked(p):
             grouped = defaultdict(list)
