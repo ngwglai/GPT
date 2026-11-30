@@ -527,6 +527,8 @@ async def lan_cases(browser, app, url, output, watch):
                 await expect(page.locator(f'.cuboid-sprite[data-hand="true"][data-cuboid-seat="{seat}"][data-standing="false"]').first).to_be_visible()
         await capture(host, output, "08-lan-win")
         for page in pages:
+            await expect(page.locator(".dock-seat .decision-row #nextRound")).to_be_visible()
+            await expect(page.locator(".topbar #nextRound")).to_have_count(0)
             await page.locator("#nextRound").click()
         await expect(action_button(pages[1], S, "ROLL_DICE")).to_be_visible()
         await expect(host.locator("#tableHud")).to_contain_text("第 2 局")

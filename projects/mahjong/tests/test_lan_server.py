@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 from aiohttp import ClientConnectionError, ClientSession, web
 
-from lan_server import create_app, ROOMS, LOCAL, NETWORK, Room, ClientError
+from lan_server import create_app, ROOMS, LOCAL, NETWORK
 from network_admin import GameListener, create_admin_app
 from mahjong import Seat
 from mahjong.core.player import MeldType
@@ -58,8 +58,8 @@ class LanTests(unittest.IsolatedAsyncioTestCase):
         await ws.send_json({'type': 'authenticate', 'session_token': credential['session_token']})
         return ws
 
-    async def setup_room(self, start=True, base_score=1):
-        first = await self.post('/api/rooms', {'nickname': '玩家东', 'base_score': base_score})
+    async def setup_room(self, start=True, base_score=1, rotation_limit=0):
+        first = await self.post('/api/rooms', {'nickname': '玩家东', 'base_score': base_score, 'rotation_limit': rotation_limit})
         self.code = first['room_code']
         self.room = self.app[ROOMS][self.code]
         self.credentials = [first]
@@ -199,28 +199,31 @@ class LanTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(v['player_view']['match']['dealer_changes'], 0)
 
     async def test_rotation_progress_and_final_ready_block(self):
-        from types import SimpleNamespace as NS
-        room = Room('ABCDEF', rotation_limit=1)
-        member = room.join('host')
-        member.seat = 0
-        state = NS(phase=NS(name='ROUND_END'), result=NS(next_dealer=Seat.NORTH), round_id='final')
-        room.table = NS(history=[{'dealer':0,'result':{'next_dealer':1}},
-                                 {'dealer':1,'result':{'next_dealer':1}},
-                                 {'dealer':1,'result':{'next_dealer':2}},
-                                 {'dealer':2,'result':{'next_dealer':3}}],
-                        dealer=Seat.NORTH, engine=NS(state=state))
-        self.assertEqual(room.match_progress()['dealer_changes'], 3)
-        self.assertFalse(room.match_progress()['match_finished'])
-        state.result.next_dealer = Seat.EAST
-        self.assertEqual(room.match_progress()['dealer_changes'], 4)
-        self.assertTrue(room.match_progress()['match_finished'])
-        self.assertEqual(room.ready_status(), set())
-        room.ready_seats.add(0)
-        room.advance_if_ready()
-        # The final result stays visible and cannot be advanced.
-        self.assertEqual(room.table.engine.state.round_id, 'final')
-        room.rotation_limit = 0
-        self.assertFalse(room.match_progress()['match_finished'])
+        from tests.test_gold import WAIT
+        await self.setup_room(rotation_limit=1)
+        # A dealer win repeats, so five hands with four changes end the match.
+        for dealer, winner, changes in [
+            (E, E, 0), (E, S, 1), (S, W, 2), (W, N, 3), (N, E, 4)
+        ]:
+            self.assertEqual(self.room.table.dealer, dealer)
+            source = N if winner != N else E
+            await self.fixture({winner: PlayerFixture(WAIT, declared=True)},
+                               dealer=dealer, gold=33, discard=(source,31))
+            await self.act(int(winner), 'HU')
+            for v in self.views.values():
+                self.assertEqual(v['player_view']['match']['dealer_changes'], changes)
+                self.assertEqual(v['room']['match_finished'], changes == 4)
+                self.assertEqual(v['controls']['can_next_round'], changes < 4)
+            old = self.views[0]['player_view']
+            if changes < 4:
+                await self.ready_all(old)
+                self.assertEqual(self.room.match_progress()['dealer_changes'], changes)
+            else:
+                self.assertEqual(old['match']['round_no'], 5)
+                self.assertEqual(old['match']['scoring']['status'], 'READY')
+                self.assertEqual(sum(map(float, old['match']['scoring']['totals'].values())), 0)
+                await self.reject(0, {'type':'ready_next_round','round_id':old['round_id'],'enabled':True})
+                self.assertEqual(self.room.table.round_no, 5)
 
     async def test_invalid_base_scores_at_http_boundary(self):
         for base in (0, 2, True, '5', None):

@@ -222,3 +222,8 @@ body.table-live .cuboid-active .decision-row .next-round-action {height:var(--wa
  .room-identity {gap:8px}.room-code-label {padding-left:8px}
  .room-rules {gap:7px 12px;font-size:13px}
 }
+
+body.lan-mode:not(.table-live) .room-identity h1 {color:#fff9e7}
+body.lan-mode:not(.table-live) .lobby-art-copy h1 {color:#fff3db}
+body.lan-mode:not(.table-live) .lobby-art {background-image:linear-gradient(0deg,#163d36c9,transparent 70%),url("/assets/ui-v09/sakura-room.webp")}
+.match-ranking {grid-column:1/-1}
