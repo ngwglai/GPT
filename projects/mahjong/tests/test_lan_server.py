@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 from aiohttp import ClientConnectionError, ClientSession, web
 
-from lan_server import create_app, ROOMS, LOCAL, NETWORK
+from lan_server import create_app, ROOMS, LOCAL, NETWORK, Room, ClientError
 from network_admin import GameListener, create_admin_app
 from mahjong import Seat
 from mahjong.core.player import MeldType
@@ -183,6 +183,44 @@ class LanTests(unittest.IsolatedAsyncioTestCase):
         for v in self.views.values():
             self.assertEqual(v['player_view']['match']['scoring']['totals'], expected)
             self.assertEqual(v['player_view']['match']['scoring']['base_score'], 5)
+
+    async def test_rotation_limit_validation_and_east_first(self):
+        for limit in (-1, 100, True, '2', None, 1.5):
+            await self.post('/api/rooms', {'nickname':'玩家','rotation_limit':limit}, 400)
+        c = await self.post('/api/rooms', {'nickname':'房主','rotation_limit':1})
+        ws = await self.open_socket(c)
+        await self.read(ws)
+        await ws.send_json({'type':'choose_seat','seat':2})
+        await self.read(ws, lambda m: m.get('type') == 'state' and m['you']['seat'] == 2)
+        await ws.send_json({'type':'start_ai'})
+        v = await self.read(ws, lambda m: m.get('type') == 'state' and m['player_view'] is not None)
+        self.assertEqual(v['player_view']['dealer'], 0)
+        self.assertEqual(v['room']['rotation_limit'], 1)
+        self.assertEqual(v['player_view']['match']['dealer_changes'], 0)
+
+    async def test_rotation_progress_and_final_ready_block(self):
+        from types import SimpleNamespace as NS
+        room = Room('ABCDEF', rotation_limit=1)
+        member = room.join('host')
+        member.seat = 0
+        state = NS(phase=NS(name='ROUND_END'), result=NS(next_dealer=Seat.NORTH), round_id='final')
+        room.table = NS(history=[{'dealer':0,'result':{'next_dealer':1}},
+                                 {'dealer':1,'result':{'next_dealer':1}},
+                                 {'dealer':1,'result':{'next_dealer':2}},
+                                 {'dealer':2,'result':{'next_dealer':3}}],
+                        dealer=Seat.NORTH, engine=NS(state=state))
+        self.assertEqual(room.match_progress()['dealer_changes'], 3)
+        self.assertFalse(room.match_progress()['match_finished'])
+        state.result.next_dealer = Seat.EAST
+        self.assertEqual(room.match_progress()['dealer_changes'], 4)
+        self.assertTrue(room.match_progress()['match_finished'])
+        self.assertEqual(room.ready_status(), set())
+        room.ready_seats.add(0)
+        room.advance_if_ready()
+        # The final result stays visible and cannot be advanced.
+        self.assertEqual(room.table.engine.state.round_id, 'final')
+        room.rotation_limit = 0
+        self.assertFalse(room.match_progress()['match_finished'])
 
     async def test_invalid_base_scores_at_http_boundary(self):
         for base in (0, 2, True, '5', None):

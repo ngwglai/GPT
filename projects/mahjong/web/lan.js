@@ -8,7 +8,7 @@
   let lastSeen = 0, pendingAt = 0, lobbyBusy = false, resetBusy = false;
   const STALE_MS = 20000;
   const $ = id => document.getElementById(id);
-  const hide = (id, value) => $(id).classList.toggle('hidden', value);
+  const hide = (id, value) => $(id)?.classList.toggle('hidden', value);
   const status = (text, kind = "") => {
     $('connectionStatus').textContent = text;
     $('connectionStatus').dataset.connection = kind;
@@ -52,7 +52,7 @@
     $('releaseRoom').disabled = locked;
     $('forceReconnect').disabled = resetBusy || !saved;
     $('hostManagement').querySelectorAll('button, select').forEach(el => { el.disabled = locked; });
-    $('nextRound').disabled = locked || !state?.controls.can_next_round || Boolean(state?.room.paused);
+    if ($('nextRound')) $('nextRound').disabled = locked || !state?.controls.can_next_round || Boolean(state?.room.paused);
     $('leaveRoom').disabled = locked;
     $('roster').querySelectorAll('button').forEach(button => {
       const member = state?.room.members.find(player => player.seat === Number(button.dataset.chooseSeat));
@@ -64,14 +64,11 @@
     hide('joinPanel', true); hide('roomPanel', Boolean(state.player_view)); hide('leaveRoom', false);
     hide('gameTable', !state.player_view); hide('focusHand', !state.player_view);
     hide('waitingControls', room.started); hide('playingHint', !room.started);
-    hide('nextRound', !controls.can_next_round);
-    const count = controls.ready_seats?.length || 0;
-    const mineReady = controls.ready_seats?.includes(you.seat);
-    const allManaged = count === 4;
-    $('nextRound').textContent = allManaged ? '开始下一局 (4/4)' : mineReady ? `取消准备 (${count}/4)` : `准备下一局 (${count}/4)`;
+
     $('roomTitle').textContent = room.code;
     $('roomDisplayName').textContent = room.name || '麻将房间';
     $('roomScoreMode').textContent = `基础分：${room.base_score ?? 1} 分`;
+    $('roomRotationMode').textContent = `轮数：${room.rotation_limit ? room.rotation_limit + ' 轮' : '不限'}`;
     $('yourSeat').textContent = you.seat == null ? '请选择空位' : `你是${seatNames[you.seat]}家`;
     $('roster').innerHTML = [0,1,2,3].map(seat => {
       const member = room.members.find(p => p.seat === seat);
@@ -130,13 +127,18 @@
       const root = $('publicRooms'); root.replaceChildren();
       for (const room of data.rooms) {
         const row = document.createElement('div'); row.className='public-room-row';
-        const title = document.createElement('span');
-        title.textContent = room.name+' · '+room.code+' · '+room.players+'/4 人 · AI '+room.ai+' · '+room.base_score+'分 · '+(room.started?(room.paused?'已暂停':'对局中'):'等待中');
-        const btn = controlButton(room.players>=4?'已满':room.started?'接管空位':'加入', () => {
+        const values = [room.name, room.code, room.players+'/4'+(room.ai?' · AI '+room.ai:''), room.base_score+' 分', room.rotation_limit ? room.rotation_limit+' 轮' : '不限', room.match_finished?'已结束':room.started?(room.paused?'已暂停':'对局中'):'等待中'];
+        values.forEach((value,i) => {
+          const cell = document.createElement('span'); cell.textContent = value; cell.title = value;
+          if (i === 5) cell.className = 'room-list-status '+(room.started?'in-game':'waiting');
+          row.append(cell);
+        });
+        const btn = controlButton(room.match_finished?'已结束':room.players>=4?'已满':room.started?'接管空位':'加入', () => {
           $('roomCode').value=room.code; $('roomPassword').value=''; join(false);
         });
-        btn.disabled = room.players>=4; row.append(title,btn); root.append(row);
+        btn.disabled = room.players>=4 || room.match_finished; row.append(btn); root.append(row);
       }
+      if (!data.rooms.length) { const empty = document.createElement('p'); empty.className='room-list-empty'; empty.textContent='暂无公开房间，创建一桌邀请好友吧。'; root.append(empty); }
     } catch (_) { if (window.document) $('lobbyStatus').textContent = '大厅列表暂不可用，可刷新或输入房间号。'; }
     finally { clearTimeout(timeout); lobbyBusy=false; }
   }
@@ -260,6 +262,7 @@
   }
   async function join(create) {
     if (joinBusy) return;
+    if (create && !$('roomRotationLimit').reportValidity()) return;
     const name = $('nickname').value.trim();
     if (!name) { showNotice('请先输入昵称。'); $('nickname').focus(); return; }
     if (saved && !confirm('你还有一个可恢复的房间身份。继续会用新身份加入，原座位可能无法恢复，确定继续吗？')) return;
@@ -269,7 +272,7 @@
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
       const password = $('roomPassword').value;
-      const payload = create ? {nickname:name, base_score:Number($('roomBaseScore').value), name:$('roomName').value.trim(), password} : {nickname:name, room_code:$('roomCode').value.trim().toUpperCase(), password};
+      const payload = create ? {nickname:name, base_score:Number($('roomBaseScore').value), rotation_limit:Number($('roomRotationLimit').value), name:$('roomName').value.trim(), password} : {nickname:name, room_code:$('roomCode').value.trim().toUpperCase(), password};
       const res = await fetch(create ? '/api/rooms' : '/api/rooms/join', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload), signal:controller.signal});
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || '加入失败');
@@ -285,6 +288,13 @@
   }
   window.LanGame = {
     decorate,
+    nextRoundMarkup(seat) {
+      if (seat !== state?.you.seat || !state.controls.can_next_round) return '';
+      const count = state.controls.ready_seats?.length || 0;
+      const mine = state.controls.ready_seats?.includes(seat);
+      const label = count === 4 ? '开始下一局 (4/4)' : mine ? `取消准备 (${count}/4)` : `准备下一局 (${count}/4)`;
+      return `<button id="nextRound" type="button" class="primary next-round-action" aria-pressed="${Boolean(mine)}">${label}</button>`;
+    },
     setAutoTing(enabled) {
       if (!state?.player_view) return;
       send({type:'auto_ting', round_id:state.player_view.round_id, enabled});
@@ -316,8 +326,9 @@
   $('releaseRoom').addEventListener('click', () => {
     if (confirm('确定退出并释放座位？其他人可以接管当前手牌，原身份将失效。')) send({type:'release'});
   });
-  $('nextRound').addEventListener('click', () => {
-    if (state?.player_view) send({type:'ready_next_round', round_id:state.player_view.round_id,
+  document.addEventListener('click', event => {
+    if (!event.target.closest('#nextRound') || !state?.controls.can_next_round) return;
+    send({type:'ready_next_round', round_id:state.player_view.round_id,
       enabled:state.controls.ready_seats?.length === 4 || !state.controls.ready_seats?.includes(state.you.seat)});
   });
   $('leaveRoom').addEventListener('click', () => {

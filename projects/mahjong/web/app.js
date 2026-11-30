@@ -430,7 +430,7 @@ function renderPlayer(seat) {
     managed ? badge(aiStatus, "ai-badge") : window.LanGame ? "" : badge("人工", "human-badge"),
     viewerSeat === seat ? badge("你", "self") : "",
     p.declared_ting ? badge("已听", "ting") : "",
-    window.LanGame && table.phase === "ROUND_END" ? badge(p.ready ? "已准备" : "未准备", p.ready ? "online" : "offline") : "",
+    window.LanGame && table.phase === "ROUND_END" && !table.match?.match_finished ? badge(p.ready ? "已准备" : "未准备", p.ready ? "online" : "offline") : "",
     picked.length ? badge("十三幺·已锁定", "orphan-locked") :
       p.orphan_pickup_enabled ? badge("十三幺·待拾", "orphan-ready") : "",
     p.has_completed_first_gold_shelf || p.shelf_count > 0 ? badge("已上金", "gold-ok") : "",
@@ -447,7 +447,7 @@ function renderPlayer(seat) {
     playerZone("报听牌", "ting-row", renderTingTile(p)),
   ].join("");
   const hand = renderHand(seat,p) || `<span class="action-hint">${rolling ? "尚未发牌" : "暂无手牌"}</span>`;
-  const actions = renderActions(seat);
+  const actions = renderActions(seat) + (window.LanGame?.nextRoundMarkup(seat) || "");
   const prompt = legalForSeat(seat).length && !actions ? "请选择手牌" : "";
   const tools = orphanPickupControl(seat, p) + quickControl;
   const openDetails = [...el.querySelectorAll("details[open]")].map(details => details.className);
@@ -536,15 +536,22 @@ function renderResult(result) {
   const transfers = result.settlement?.status === "CALCULATED" ? result.settlement.transfers : null;
   return `<section class="result-box ${won ? "win" : "draw"}" aria-label="本局结算">
     <span class="result-mark">${icon("result")}</span>
-    <div class="result-copy"><span>本局结算</span><h2>${esc(title)}</h2>
-      <p>${patterns.length ? `${esc(patterns.join(" / "))} · ` : ""}下局庄家 ${seatNames[result.next_dealer]}家</p>
+    <div class="result-copy"><span>${table.match?.match_finished ? "整场比赛结束 · 最后一局" : "本局结算"}</span><h2>${esc(title)}</h2>
+      <p>${patterns.length ? `${esc(patterns.join(" / "))} · ` : ""}${table.match?.match_finished ? "已达到设定轮数" : `下局庄家 ${seatNames[result.next_dealer]}家`}</p>
     </div>
     ${won && result.winning_tile != null ? `<div class="winning-tile">${tileHTML(result.winning_tile,{gold:result.winning_tile===table.gold_tile_type})}<span>胡牌</span></div>` : ""}
     ${transfers ? `<div class="result-deltas" aria-label="本局得分">${seatNames.map((wind, seat) => {
       const delta = transfers[String(seat)] ?? "0";
       return `<span>${wind} <b>${Number(delta) > 0 ? "+" : ""}${esc(delta)}</b></span>`;
     }).join("")}</div>` : ""}
+    ${table.match?.match_finished ? renderMatchRanking() : ""}
   </section>`;
+}
+function renderMatchRanking() {
+  const scoring = table.match.scoring;
+  if (scoring?.status !== "READY") return '<div class="match-ranking">累计分尚未完整结算</div>';
+  const rows = seatNames.map((wind, seat) => ({seat, wind, total: scoring.totals[String(seat)]})).sort((a,b)=>Number(b.total)-Number(a.total));
+  return `<div class="match-ranking" aria-label="最终累计积分排名">${rows.map((row,i)=>`<span>${rows.findIndex(r=>Number(r.total)===Number(row.total))+1}. ${row.wind}家 <b>${esc(row.total)}</b></span>`).join("")}</div>`;
 }
 function renderCenter() {
   const el = document.getElementById("center");
@@ -553,6 +560,7 @@ function renderCenter() {
   const pending = claim ? `${seatNames[claim.source]}家${claim.kind === "ROB_BU_GANG" ? "补杠" : "打出"} ${tileName(claim.tile_type)}，等待响应` : "";
   const phaseName = {ROLLING_DICE:"等待掷骰",TURN_ACTION:"出牌阶段",WAITING_FOR_RESPONSES:"响应阶段",ROUND_END:"本局结束"}[table.phase] || table.phase;
   const match = table.match || {round_no:1, previous_result:null, scoring:{status:"PENDING_CONFIGURATION", totals:{}}};
+  const progress = match.rotation_limit != null ? (match.rotation_limit ? `轮转 ${match.dealer_changes}/${match.rotation_limit*4}` : `已轮转 ${match.dealer_changes} 次 · 不限`) : "";
   const previous = previousRoundText(match.previous_result);
   const scoring = match.scoring;
   const score = seatNames.map((name, seat) =>
@@ -568,7 +576,7 @@ function renderCenter() {
   const breakText = opening ? `${seatNames[opening.side]}墙 ${opening.column} 号墩开墙` : "";
   const overhead = el.closest(".table-shell").classList.contains("overhead-view");
   const controls = `
-      <div class="scene-status${pending ? " claim-message" : ""}" role="status">${pending ? esc(pending) : esc(`${phaseName} · ${player}`)}
+      <div class="scene-status${pending ? " claim-message" : ""}" role="status">${pending ? esc(pending) : esc(match.match_finished ? "比赛结束" : `${phaseName} · ${player}${progress ? " · "+progress : ""}`)}
       ${rolled && table.gold_indicator ? `<span class="gold-status">金 <b>${tileName(table.gold_tile_type)}</b></span>` : ""}</div>
       <div class="scene-controls">
         <button class="ghost" type="button" data-view-toggle aria-pressed="${overhead}">${overhead ? "对局视角" : "完整桌面"}</button>
@@ -576,7 +584,7 @@ function renderCenter() {
         <details class="table-details"${debugOpen ? " open" : ""}><summary class="ghost">详情</summary>
           <div class="table-caption">
             ${goldText ? `<p>${esc(goldText)}</p>` : ""}
-            <div class="table-footer"><div class="match-meta"><span>累计分 · 基础 ${scoring?.base_score ?? 1}</span>${score}${scoringNote}</div></div>
+            <div class="table-footer"><div class="match-meta"><span>累计分 · 基础 ${scoring?.base_score ?? 1}</span>${progress ? `<span>${esc(progress)}</span>` : ""}${score}${scoringNote}</div></div>
             ${renderScoreDetails(table.result)}
             ${previous ? `<div class="previous-round">${esc(previous)}</div>` : ""}
             <div>庄家 ${seatNames[table.dealer]} · 墙上实牌 ${table.wall_view?.tiles_present ?? "—"} · 本局杠数 ${table.gang_count}${breakText ? ` · ${esc(breakText)}` : ""} · round ${esc(table.round_id.slice(0,8))} · revision ${table.revision}${table.test_mode ? ` · Seed ${esc(table.test_mode.seed)}` : ""}</div>

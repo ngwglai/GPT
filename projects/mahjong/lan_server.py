@@ -113,12 +113,15 @@ class Member:
 
 
 class Room:
-    def __init__(self, code, base_score=1, name=None, password=''):
+    def __init__(self, code, base_score=1, name=None, password='', rotation_limit=0):
         self.code = code
         self.name = name or '麻将房间'
         self.password = password
         self.paused = False
         self.base_score = ScoreConfig(base_score).base_ping_hu
+        if type(rotation_limit) is not int or not 0 <= rotation_limit <= 99:
+            raise ClientError('比赛轮数必须为 0 至 99 的整数（0 为不限）。')
+        self.rotation_limit = rotation_limit
         self.members: dict[str, Member] = {}
         self.host_id = None
         self.table: LocalTable | None = None
@@ -145,8 +148,22 @@ class Room:
     def can_run(self):
         return not self.paused and any(p.connected and p.seat is not None for p in self.members.values())
 
+    def match_progress(self):
+        # A rotation is a dealer change, not a played hand. Include the
+        # current completed hand exactly once, until next_round archives it.
+        changes = 0
+        if self.table:
+            changes = sum(r['dealer'] != r['result']['next_dealer'] for r in self.table.history)
+            state = self.table.engine.state
+            if state.phase.name == 'ROUND_END' and state.result is not None:
+                changes += int(state.result.next_dealer != self.table.dealer)
+        return {'rotation_limit': self.rotation_limit,
+                'dealer_changes': changes,
+                'match_finished': bool(self.rotation_limit and changes >= 4 * self.rotation_limit)}
+
     def summary(self):
         return {'code': self.code, 'name': self.name, 'base_score': self.base_score,
+                 **self.match_progress(),
                 'started': self.table is not None, 'paused': self.paused or not self.can_run(),
                 'private': bool(self.password), 'players': len(self.members),
                 'online': sum(p.connected for p in self.members.values()),
@@ -205,7 +222,7 @@ class Room:
         await self.broadcast()
 
     def ready_status(self):
-        if not self.table or self.table.engine.state.phase.name != "ROUND_END":
+        if not self.table or self.table.engine.state.phase.name != "ROUND_END" or self.match_progress()["match_finished"]:
             return set()
         return {int(seat) for seat in Seat if self.table.control[seat] != 'human'} | {
             p.seat for p in self.members.values() if p.seat is not None and p.connected and p.seat in self.ready_seats}
@@ -238,6 +255,7 @@ class Room:
                 'previous_result': record(self.table.previous_result),
                 'history': [record(r) for r in self.table.history],
                 'scoring': self.table.scoring_view(),
+                **self.match_progress(),
             }
         return {'type': 'state', 'room_version': self.version,
                 'room': {**self.summary(), 'host_id': self.host_id, 'members': roster},
@@ -246,7 +264,8 @@ class Room:
                     'can_start': self.table is None and member.member_id == self.host_id and
                                  len(self.members) == 4 and all(p.seat is not None and p.connected for p in self.members.values()),
                     'can_next_round': bool(self.table and member.seat is not None and
-                                           self.table.engine.state.phase.name == 'ROUND_END'),
+                                           self.table.engine.state.phase.name == 'ROUND_END' and
+                                            not self.match_progress()['match_finished']),
                     'ready_seats': sorted(ready_seats),
                     'can_choose_seat': self.table is None or member.seat is None,
                     'can_start_ai': self.table is None and member.member_id == self.host_id and
@@ -278,7 +297,7 @@ class Room:
             control = 'can_start' if kind == 'start' else 'can_start_ai'
             if not self.view(member)['controls'][control]:
                 raise ClientError('需要玩家在线并入座，由房主开始。')
-            self.table = LocalTable(base_score=self.base_score)
+            self.table = LocalTable(dealer=Seat.EAST, base_score=self.base_score)
             occupied = {p.seat for p in self.members.values()}
             for seat in Seat:
                 if int(seat) not in occupied:
@@ -329,7 +348,7 @@ class Room:
         elif kind == 'ready_next_round':
             fields(data, ('type', 'round_id', 'enabled'))
             if not self.view(member)['controls']['can_next_round']:
-                raise ClientError('本局结束后才能准备下一局。')
+                raise ClientError('比赛已结束。' if self.match_progress()['match_finished'] else '本局结束后才能准备下一局。')
             if data['round_id'] != self.table.engine.state.round_id or type(data['enabled']) is not bool:
                 raise ClientError('准备状态已过期或无效。')
             if data['enabled']:
@@ -424,7 +443,7 @@ async def reset_player(request):
 
 async def create_room(request):
     data = await request.json()
-    if not isinstance(data, dict) or 'nickname' not in data or set(data) - {'nickname', 'base_score', 'name', 'password'}:
+    if not isinstance(data, dict) or 'nickname' not in data or set(data) - {'nickname', 'base_score', 'name', 'password', 'rotation_limit'}:
         raise ClientError('请求字段不正确，请刷新后重试。')
     name = nickname(data['nickname'])
     base_score = ScoreConfig(data.get('base_score', 1)).base_ping_hu
@@ -439,7 +458,7 @@ async def create_room(request):
     password = data.get('password', '')
     if not isinstance(title, str) or not 1 <= len(title.strip()) <= 40 or not isinstance(password, str) or len(password) > 64:
         raise ClientError('房间名或密码格式不正确。')
-    room = rooms[code] = Room(code, base_score, title.strip(), password)
+    room = rooms[code] = Room(code, base_score, title.strip(), password, data.get('rotation_limit', 0))
     member = room.join(name)
     return web.json_response({'ok': True, 'room_code': code, 'session_token': member.token})
 

@@ -64,7 +64,8 @@ function seatChoiceMarkup(seat, member, mine, disabled) {
   const presence = member?.connected ? badge("在线", "online", "online") : badge("断线", "offline", "offline");
   return `<button type="button" class="seat-choice${mine ? " chosen" : ""}${member ? " occupied" : " vacant"}"
     data-choose-seat="${seat}"${disabled ? " disabled" : ""}>
-    <span class="seat-card-head"><span class="wind">${seatNames[seat]}</span>${member?.host ? badge("房主", "dealer", "host") : ""}</span>
+    <span class="seat-card-head"><span class="wind">${seatNames[seat]}</span><span class="seat-role-badges">${seat === 0 ? badge("首庄", "dealer") : ""}${member?.host ? badge("房主", "dealer", "host") : ""}</span></span>
+    <span class="lobby-seat-avatar" aria-hidden="true">${member ? icon("bird") : "+"}</span>
     <strong>${member ? esc(member.nickname) : "空位"}</strong>
     <span class="seat-card-status">${member ? presence + (mine ? badge("你", "self") : "") : badge("点击入座", "vacant-label", "plus")}</span>
   </button>`;
