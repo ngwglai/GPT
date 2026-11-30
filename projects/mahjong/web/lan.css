@@ -227,3 +227,6 @@ body.lan-mode:not(.table-live) .room-identity h1 {color:#fff9e7}
 body.lan-mode:not(.table-live) .lobby-art-copy h1 {color:#fff3db}
 body.lan-mode:not(.table-live) .lobby-art {background-image:linear-gradient(0deg,#163d36c9,transparent 70%),url("/assets/ui-v09/sakura-room.webp")}
 .match-ranking {grid-column:1/-1}
+
+#rematch, #returnLobby { flex: 0 0 auto; }
+#returnLobby { border:1px solid #a5c6b4; background:#fff6e2; color:#28584b; }

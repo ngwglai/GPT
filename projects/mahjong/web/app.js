@@ -187,7 +187,7 @@ function renderTableHud() {
   const menu = document.getElementById("controlMenu");
   const settings = document.getElementById("controlSettings");
   hud.classList.add("hidden");
-  menu.classList.remove("hidden");
+  menu.classList.toggle("hidden", Boolean(table.match?.match_finished));
   const stats = `<span>第 <b>${table.match?.round_no ?? 1}</b> 局</span><span>庄 <b>${seatNames[table.dealer]}</b></span><span>余 <b>${table.normal_tiles_remaining ?? "—"}</b> 张</span>`;
   if (hud.renderedMarkup !== stats) {
     hud.innerHTML = stats;
@@ -430,13 +430,13 @@ function renderPlayer(seat) {
     managed ? badge(aiStatus, "ai-badge") : window.LanGame ? "" : badge("人工", "human-badge"),
     viewerSeat === seat ? badge("你", "self") : "",
     p.declared_ting ? badge("已听", "ting") : "",
-    window.LanGame && table.phase === "ROUND_END" && !table.match?.match_finished ? badge(p.ready ? "已准备" : "未准备", p.ready ? "online" : "offline") : "",
+    window.LanGame && table.phase === "ROUND_END" ? (table.match?.match_finished ? badge(p.rematch_ready ? "同意再战" : "等待确认", p.rematch_ready ? "online" : "offline") : badge(p.ready ? "已准备" : "未准备", p.ready ? "online" : "offline")) : "",
     picked.length ? badge("十三幺·已锁定", "orphan-locked") :
       p.orphan_pickup_enabled ? badge("十三幺·待拾", "orphan-ready") : "",
     p.has_completed_first_gold_shelf || p.shelf_count > 0 ? badge("已上金", "gold-ok") : "",
     window.LanGame ? (p.connected ? badge("在线", "online", "online") : badge("断线", "offline", "offline")) : "",
   ].join("");
-  const canControl = !window.LanGame || seat === viewerSeat;
+  const canControl = !table.match?.match_finished && (!window.LanGame || seat === viewerSeat);
   const quickControl = canControl ? `<button type="button" class="ghost hand-control" data-ai-toggle="${seat}" aria-pressed="${Boolean(managed)}">${managed ? "人工接管" : "开启托管"}</button>` : "";
   const score = table.match?.scoring?.totals?.[String(seat)] ?? "—";
   const phaseBadge = rolling && active ? "掷骰" : active ? "出牌" : responding ? "响应" : "";
@@ -449,7 +449,7 @@ function renderPlayer(seat) {
   const hand = renderHand(seat,p) || `<span class="action-hint">${rolling ? "尚未发牌" : "暂无手牌"}</span>`;
   const actions = renderActions(seat) + (window.LanGame?.nextRoundMarkup(seat) || "");
   const prompt = legalForSeat(seat).length && !actions ? "请选择手牌" : "";
-  const tools = orphanPickupControl(seat, p) + quickControl;
+  const tools = table.match?.match_finished ? "" : orphanPickupControl(seat, p) + quickControl;
   const openDetails = [...el.querySelectorAll("details[open]")].map(details => details.className);
   const avatar = `${icon("bird")}<b>${seatNames[seat]}</b>`;
   const seatBadge = window.LanGame ? `<span class="seat-avatar">${avatar}</span>` :

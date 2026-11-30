@@ -523,6 +523,8 @@ async def reset_player(request):
     fields(data, ('room_code', 'session_token'))
     room = room_for(request, data['room_code'])
     async with room.lock:
+        if request.app[ROOMS].get(room.code) is not room:
+            raise InvalidSession('房间已关闭。')
         member = room.authenticate(data['session_token'])
         count = await room.reset_member(member, request.app[NETWORK])
     return web.json_response({'ok': True, 'closed': count})
@@ -580,6 +582,8 @@ async def websocket(request):
         if data['type'] != 'authenticate':
             raise ClientError('请先验证身份。')
         async with room.lock:
+            if request.app[ROOMS].get(room.code) is not room:
+                raise InvalidSession('房间已关闭。')
             member = room.authenticate(data['session_token'])
             member.sockets.add(ws)
             host = next((p for p in room.members.values() if p.member_id == room.host_id), None)
@@ -793,24 +797,28 @@ async def static_file(request):
     return NetworkFileResponse(target)
 
 
+async def prune_rooms(app, now=None):
+    now = time.monotonic() if now is None else now
+    for code, room in list(app[ROOMS].items()):
+        async with room.lock:
+            expired = room.finished_expired(now) or (now - room.touched > ROOM_TTL and not any(p.connected for p in room.members.values()))
+            if expired and app[ROOMS].get(code) is room:
+                del app[ROOMS][code]
+                room.paused = True
+                for member in list(room.members.values()):
+                    await room.release(member)
+            else:
+                expired = False
+        if expired and room.ai:
+            await room.ai.close()
+
+
 async def cleanup(app):
     async def prune():
         while True:
             await asyncio.sleep(10)
-            now = time.monotonic()
             app[NETWORK].prune()
-            for code, room in list(app[ROOMS].items()):
-                async with room.lock:
-                    expired = room.finished_expired(now) or (now - room.touched > ROOM_TTL and not any(p.connected for p in room.members.values()))
-                    if expired and app[ROOMS].get(code) is room:
-                        del app[ROOMS][code]
-                        room.paused = True
-                        for member in list(room.members.values()):
-                            await room.release(member)
-                    else:
-                        expired = False
-                if expired and room.ai:
-                    await room.ai.close()
+            await prune_rooms(app)
     task = asyncio.create_task(prune())
     yield
     task.cancel()
