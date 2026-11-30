@@ -53,6 +53,8 @@
     $('forceReconnect').disabled = resetBusy || !saved;
     $('hostManagement').querySelectorAll('button, select').forEach(el => { el.disabled = locked; });
     if ($('nextRound')) $('nextRound').disabled = locked || !state?.controls.can_next_round || Boolean(state?.room.paused);
+    if ($('rematch')) $('rematch').disabled = locked || !state?.controls.can_rematch;
+    if ($('returnLobby')) $('returnLobby').disabled = locked;
     $('leaveRoom').disabled = locked;
     $('roster').querySelectorAll('button').forEach(button => {
       const member = state?.room.members.find(player => player.seat === Number(button.dataset.chooseSeat));
@@ -63,7 +65,15 @@
     const {room, you, controls} = state;
     hide('joinPanel', true); hide('roomPanel', Boolean(state.player_view)); hide('leaveRoom', false);
     hide('gameTable', !state.player_view); hide('focusHand', !state.player_view);
-    hide('waitingControls', room.started); hide('playingHint', !room.started);
+    hide('waitingControls', room.started); hide('playingHint', !room.started || room.match_finished);
+    $('leaveRoom').textContent = room.match_finished ? '返回大厅' : '离开';
+    if (!state.player_view) {
+      table = null;
+      document.body.classList.remove('table-live');
+      hide('tableHud', true); hide('controlMenu', true);
+      window.MahjongPresentation?.audio.resetVoice();
+      window.MahjongPresentation?.audio.stopBgm();
+    }
 
     $('roomTitle').textContent = room.code;
     $('roomDisplayName').textContent = room.name || '麻将房间';
@@ -92,7 +102,15 @@
     root.replaceChildren();
     if (!state?.controls.can_manage) return;
     const {room, you} = state;
-    if (room.started) {
+    if (room.match_finished) {
+      if (room.vacant > 0) {
+        root.append(controlButton('再战：空位由 AI 补齐', () => send({type:'rematch_fill', match_id:room.match_id})));
+        if (state.controls.can_reopen) root.append(controlButton('重新开放房间招募玩家', () => {
+          if (confirm('重新开放将结束当前结算页面，回到等待房间。确定继续？'))
+            send({type:'reopen_room', match_id:room.match_id});
+        }));
+      }
+    } else if (room.started) {
       root.append(controlButton(room.paused ? '恢复牌局' : '暂停牌局',
         () => send({type:'pause', enabled:!room.paused})));
     }
@@ -106,7 +124,7 @@
     root.append(controlButton('删除本房间', () => {
       if (confirm('确定删除房间和当前牌局？')) send({type:'delete_room'});
     }));
-    if (room.started) for (let seat=0; seat<4; seat++) {
+    if (room.started && !room.match_finished) for (let seat=0; seat<4; seat++) {
       if (room.members.some(p=>p.seat===seat)) continue;
       const mode = room.vacant_controls?.[seat] || 'human';
       root.append(controlButton(seatNames[seat]+'家空位：'+(mode==='human'?'启用 AI':'停止 AI'),
@@ -289,7 +307,14 @@
   window.LanGame = {
     decorate,
     nextRoundMarkup(seat) {
-      if (seat !== state?.you.seat || !state.controls.can_next_round) return '';
+      if (seat !== state?.you.seat) return '';
+      if (state.controls.can_rematch) {
+        const count = state.controls.rematch_seats?.length || 0;
+        const mine = state.controls.rematch_seats?.includes(seat);
+        const label = mine ? `取消再战 (${count}/4)` : `再来一场 (${count}/4)`;
+        return `<button id="rematch" type="button" class="primary next-round-action" aria-pressed="${Boolean(mine)}">${label}</button><button id="returnLobby" type="button" class="ghost next-round-action">返回大厅</button>`;
+      }
+      if (!state.controls.can_next_round) return '';
       const count = state.controls.ready_seats?.length || 0;
       const mine = state.controls.ready_seats?.includes(seat);
       const label = count === 4 ? '开始下一局 (4/4)' : mine ? `取消准备 (${count}/4)` : `准备下一局 (${count}/4)`;
@@ -326,12 +351,22 @@
   $('releaseRoom').addEventListener('click', () => {
     if (confirm('确定退出并释放座位？其他人可以接管当前手牌，原身份将失效。')) send({type:'release'});
   });
+  function returnLobby() {
+    if (state?.room.match_finished) send({type:'return_lobby', match_id:state.room.match_id});
+  }
   document.addEventListener('click', event => {
+    if (event.target.closest('#returnLobby')) { returnLobby(); return; }
+    if (event.target.closest('#rematch') && state?.controls.can_rematch) {
+      send({type:'rematch', match_id:state.room.match_id,
+        enabled:!state.controls.rematch_seats?.includes(state.you.seat)});
+      return;
+    }
     if (!event.target.closest('#nextRound') || !state?.controls.can_next_round) return;
     send({type:'ready_next_round', round_id:state.player_view.round_id,
       enabled:state.controls.ready_seats?.length === 4 || !state.controls.ready_seats?.includes(state.you.seat)});
   });
   $('leaveRoom').addEventListener('click', () => {
+    if (state?.room.match_finished) { returnLobby(); return; }
     if (state?.room.started && !confirm('离开后仍保留你的座位，牌局可能等待你回来。确定暂时离开吗？')) return;
     send({type:'leave'});
   });

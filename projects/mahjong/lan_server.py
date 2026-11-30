@@ -32,6 +32,7 @@ from web_server import LocalTable, WEB_ROOT
 
 LOG = logging.getLogger(__name__)
 ROOM_TTL = 24 * 60 * 60
+FINISHED_ROOM_TTL = 10 * 60
 FILE_TIMEOUT = 30
 SEND_TIMEOUT = 3
 CLOSE_TIMEOUT = 3
@@ -128,14 +129,23 @@ class Room:
         self.lock = asyncio.Lock()
         self.ai = None
         self.ready_seats = set()
+        self.rematch_votes = set()
+        self.finished_at = None
         self.version = 0
         self.touched = time.monotonic()
 
     def touch(self):
         self.version += 1
         self.touched = time.monotonic()
+        if self.match_progress()['match_finished'] and self.finished_at is None:
+            self.finished_at = self.touched
+
+    def finished_expired(self, now=None):
+        return self.finished_at is not None and (time.monotonic() if now is None else now) - self.finished_at >= FINISHED_ROOM_TTL
 
     def join(self, name):
+        if self.match_progress()['match_finished']:
+            raise ClientError('比赛已结束，请加入其他房间。')
         if len(self.members) >= 4:
             raise ClientError('房间已满。')
         member = Member(nickname(name))
@@ -181,6 +191,7 @@ class Room:
         peers = tuple(member.sockets)
         member.sockets.clear()
         self.ready_seats.discard(member.seat)
+        self.rematch_votes.discard(member.member_id)
         count = registry.abort_sockets(peers)
         for peer in peers:
             asyncio.create_task(close_socket(peer, drain=False))
@@ -195,6 +206,7 @@ class Room:
         peers = tuple(member.sockets)
         member.sockets.clear()
         del self.members[member.token]
+        self.rematch_votes.discard(member.member_id)
         self.transfer_host(member)
         if member.seat is not None:
             self.ready_seats.discard(member.seat)
@@ -213,13 +225,51 @@ class Room:
             self.ai.kick()
 
     def authenticate(self, token):
-        if not isinstance(token, str) or token not in self.members:
+        if self.finished_expired() or not isinstance(token, str) or token not in self.members:
             raise InvalidSession('身份已失效，请重新加入房间。')
         return self.members[token]
 
     async def publish_ai(self):
         self.touch()
         await self.broadcast()
+
+    def rematch_status(self):
+        if not self.match_progress()['match_finished']:
+            return set()
+        occupied = {p.seat for p in self.members.values() if p.seat is not None}
+        return {int(s) for s in Seat if int(s) not in occupied and self.table.control[s] != 'human'} | {
+            p.seat for p in self.members.values() if p.seat is not None and p.connected
+            and p.member_id in self.rematch_votes}
+
+    def reset_match(self, *, reopen=False):
+        old_table, old_ai = self.table, self.ai
+        if old_ai and old_ai.task:
+            old_ai.task.cancel()
+            asyncio.create_task(old_ai.close())
+        self.table = None
+        self.ai = None
+        self.paused = False
+        self.finished_at = None
+        self.ready_seats.clear()
+        self.rematch_votes.clear()
+        if reopen:
+            return
+        self.table = LocalTable(dealer=Seat.EAST, base_score=self.base_score)
+        occupied = {p.seat for p in self.members.values()}
+        for seat in Seat:
+            if int(seat) not in occupied:
+                self.table.set_control(seat=seat, round_id=self.table.engine.state.round_id,
+                                       mode=old_table.control[seat])
+        table = self.table
+        self.ai = AutoRunner(table, self.lock, self.publish_ai,
+                             can_run=lambda: self.table is table and self.can_run())
+
+    def rematch_if_ready(self):
+        if (self.match_progress()['match_finished'] and not self.finished_expired()
+                and self.rematch_votes and all(p.connected and p.seat is not None
+                    and p.member_id in self.rematch_votes for p in self.members.values())
+                and len(self.rematch_status()) == 4):
+            self.reset_match()
 
     def ready_status(self):
         if not self.table or self.table.engine.state.phase.name != "ROUND_END" or self.match_progress()["match_finished"]:
@@ -234,6 +284,8 @@ class Room:
 
     def view(self, member):
         ready_seats = self.ready_status()
+        rematch_seats = self.rematch_status()
+        finished = self.match_progress()['match_finished']
         roster = [dict(member_id=p.member_id, nickname=p.name, seat=p.seat,
                        connected=p.connected, host=p.member_id == self.host_id)
                   for p in self.members.values()]
@@ -246,7 +298,8 @@ class Room:
                 p = by_seat.get(seat)
                 player.pop('player_id', None)
                 player.update(nickname=p.name if p else ('AI' if self.table.control[Seat(seat)] != 'human' else '空缺'),
-                              connected=p.connected if p else False, ready=seat in ready_seats)
+                              connected=p.connected if p else False, ready=seat in ready_seats,
+                              rematch_ready=seat in rematch_seats)
             # Match metadata is public; omit all seeds, including historical seeds.
             def record(r):
                 return {k: r[k] for k in ('round_no', 'dealer', 'result')} if r else None
@@ -256,9 +309,11 @@ class Room:
                 'history': [record(r) for r in self.table.history],
                 'scoring': self.table.scoring_view(),
                 **self.match_progress(),
+                'rematch_seats': sorted(rematch_seats),
             }
         return {'type': 'state', 'room_version': self.version,
-                'room': {**self.summary(), 'host_id': self.host_id, 'members': roster},
+                'room': {**self.summary(), 'host_id': self.host_id, 'members': roster,
+                         'match_id': self.table.match_id if self.table else None},
                 'you': {'member_id': member.member_id, 'seat': member.seat},
                 'controls': {
                     'can_start': self.table is None and member.member_id == self.host_id and
@@ -267,7 +322,10 @@ class Room:
                                            self.table.engine.state.phase.name == 'ROUND_END' and
                                             not self.match_progress()['match_finished']),
                     'ready_seats': sorted(ready_seats),
-                    'can_choose_seat': self.table is None or member.seat is None,
+                    'can_rematch': finished and member.seat is not None,
+                     'rematch_seats': sorted(rematch_seats),
+                     'can_reopen': finished and member.member_id == self.host_id and len(self.members) < 4,
+                     'can_choose_seat': not finished and (self.table is None or member.seat is None),
                     'can_start_ai': self.table is None and member.member_id == self.host_id and
                                     bool(self.members) and all(p.seat is not None and p.connected for p in self.members.values()),
                     'can_manage': member.member_id == self.host_id,
@@ -278,7 +336,35 @@ class Room:
         if not isinstance(data, dict):
             raise ClientError('请求必须是 JSON 对象。')
         kind = data.get('type')
-        if kind == 'choose_seat':
+        finished = self.match_progress()['match_finished']
+        if finished and kind not in ('rematch', 'rematch_fill', 'reopen_room', 'sync'):
+            raise ClientError('比赛已结束。')
+        if kind in ('rematch', 'rematch_fill', 'reopen_room'):
+            fields(data, ('type', 'match_id', 'enabled') if kind == 'rematch' else ('type', 'match_id'))
+            if not finished or data['match_id'] != self.table.match_id:
+                raise ClientError('比赛状态已过期。')
+            if kind == 'rematch':
+                if member.seat is None or type(data['enabled']) is not bool:
+                    raise ClientError('再战确认无效。')
+                if data['enabled']:
+                    self.rematch_votes.add(member.member_id)
+                else:
+                    self.rematch_votes.discard(member.member_id)
+                self.rematch_if_ready()
+            else:
+                if member.member_id != self.host_id:
+                    raise ClientError('仅房主可管理再战空位。')
+                if kind == 'reopen_room':
+                    if len(self.members) >= 4:
+                        raise ClientError('房间没有空位。')
+                    self.reset_match(reopen=True)
+                else:
+                    occupied = {p.seat for p in self.members.values()}
+                    for seat in Seat:
+                        if int(seat) not in occupied and self.table.control[seat] == 'human':
+                            self.table.set_control(seat=seat, round_id=self.table.engine.state.round_id, mode='easy')
+                    self.rematch_if_ready()
+        elif kind == 'choose_seat':
             fields(data, ('type', 'seat'))
             if self.table and member.seat is not None:
                 raise ClientError('进行中不能换到另一席；请先释放原座位。')
@@ -426,7 +512,8 @@ async def boundary(request, handler):
 
 
 async def list_rooms(request):
-    rooms = [room.summary() for room in request.app[ROOMS].values() if not room.password]
+    rooms = [room.summary() for room in request.app[ROOMS].values()
+             if not room.password and not room.match_progress()['match_finished']]
     return web.json_response({'ok': True, 'rooms': rooms,
                               'online': sum(room['online'] for room in rooms)})
 
@@ -538,9 +625,19 @@ async def websocket(request):
                         if room.ai:
                             asyncio.create_task(room.ai.close())
                         break
-                    if isinstance(data, dict) and data.get('type') == 'release':
-                        fields(data, ('type',))
+                    if isinstance(data, dict) and data.get('type') in ('release', 'return_lobby', 'leave') and (
+                            data['type'] != 'leave' or room.match_progress()['match_finished']):
+                        kind = data['type']
+                        fields(data, ('type', 'match_id') if kind == 'return_lobby' else ('type',))
+                        finished = room.match_progress()['match_finished']
+                        if kind == 'return_lobby' and (not finished or data['match_id'] != room.table.match_id):
+                            raise ClientError('比赛状态已过期。')
                         await room.release(member)
+                        if finished and not room.members:
+                            request.app[ROOMS].pop(room.code, None)
+                            room.paused = True
+                            if room.ai:
+                                asyncio.create_task(room.ai.close())
                         break
                     if isinstance(data, dict) and data.get('type') == 'remove_member':
                         fields(data, ('type', 'member_id'))
@@ -601,6 +698,7 @@ async def websocket(request):
                     if room.members.get(member.token) is member:
                         if not member.connected:
                             room.ready_seats.discard(member.seat)
+                            room.rematch_votes.discard(member.member_id)
                             if member.member_id == room.host_id and any(p.connected for p in room.members.values() if p is not member):
                                 room.transfer_host(member)
                         room.touch()
@@ -698,15 +796,17 @@ async def static_file(request):
 async def cleanup(app):
     async def prune():
         while True:
-            await asyncio.sleep(60)
+            await asyncio.sleep(10)
             now = time.monotonic()
             app[NETWORK].prune()
             for code, room in list(app[ROOMS].items()):
                 async with room.lock:
-                    expired = now - room.touched > ROOM_TTL and not any(p.connected for p in room.members.values())
+                    expired = room.finished_expired(now) or (now - room.touched > ROOM_TTL and not any(p.connected for p in room.members.values()))
                     if expired and app[ROOMS].get(code) is room:
                         del app[ROOMS][code]
                         room.paused = True
+                        for member in list(room.members.values()):
+                            await room.release(member)
                     else:
                         expired = False
                 if expired and room.ai:

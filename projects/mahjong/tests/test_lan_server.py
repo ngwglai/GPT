@@ -224,6 +224,23 @@ class LanTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(sum(map(float, old['match']['scoring']['totals'].values())), 0)
                 await self.reject(0, {'type':'ready_next_round','round_id':old['round_id'],'enabled':True})
                 self.assertEqual(self.room.table.round_no, 5)
+        match_id = old['match']['match_id']
+        async with self.http.get(self.url + '/api/rooms') as res:
+            self.assertNotIn(self.code, [r['code'] for r in (await res.json())['rooms']])
+        await self.post('/api/rooms/join', {'room_code':self.code,'nickname':'new'}, 400)
+        for seat in range(4):
+            await self.clients[seat].send_json({'type':'rematch','match_id':match_id,'enabled':True})
+            if seat < 3:
+                await self.all_states(lambda m: len(m['controls']['rematch_seats']) == seat + 1)
+        await self.all_states(lambda m: m['player_view']['match']['match_id'] != match_id)
+        for v in self.views.values():
+            match = v['player_view']['match']
+            self.assertEqual(match['round_no'], 1)
+            self.assertEqual(match['dealer_changes'], 0)
+            self.assertEqual(set(match['scoring']['totals'].values()), {'0'})
+            self.assertEqual(v['player_view']['dealer'], 0)
+            self.assertEqual(v['room']['code'], self.code)
+        await self.reject(0, {'type':'rematch','match_id':match_id,'enabled':True})
 
     async def test_invalid_base_scores_at_http_boundary(self):
         for base in (0, 2, True, '5', None):
