@@ -59,6 +59,8 @@ class AdvancedTests(unittest.TestCase):
         strict = run_match((83, 2, {**options,'strict':True}))
         self.assertEqual(fast['totals'], strict['totals'])
         self.assertEqual(fast['trace'], strict['trace'])
+        self.assertEqual(fast['trace'][0]['view']['round_id'], 'arena-hand-0')
+        self.assertNotIn('shuffle_seed', fast['trace'][0]['view'])
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/'trace.json'
             path.write_text(json.dumps({'options':options,'matches':[fast]}))
@@ -161,3 +163,84 @@ class WaitPrefilterTests(unittest.TestCase):
         solver.register('custom',lambda counts,wild,melds: True)
         hand=tiles_from_types(list(range(13)))
         self.assertTrue(solver.find_waits(hand,[],33))
+
+class TimeoutTests(unittest.IsolatedAsyncioTestCase):
+    async def test_late_worker_cannot_apply_after_timeout_fallback(self):
+        import asyncio
+        from threading import Event
+        from unittest.mock import patch
+        from mahjong.game.autoplay import AutoRunner, decide
+        from web_server import LocalTable
+        release=Event(); finished=Event()
+        table=LocalTable(seed=42)
+        table.set_control(seat=Seat.EAST,round_id=table.engine.state.round_id,mode='advanced')
+        def slow(ticket):
+            release.wait(3)
+            result=decide(ticket)
+            finished.set()
+            return result
+        async def pause():
+            table.set_control(seat=Seat.EAST,round_id=table.engine.state.round_id,mode='human')
+        runner=AutoRunner(table,asyncio.Lock(),publish=pause,delay=0,decision_timeout=.01)
+        try:
+            with patch('mahjong.game.autoplay.decide',slow):
+                runner.kick()
+                await asyncio.wait_for(runner.task,2)
+            self.assertEqual(table.engine.state.revision,1)
+            release.set()
+            self.assertTrue(await asyncio.to_thread(finished.wait,2))
+            self.assertEqual(table.engine.state.revision,1)
+        finally:
+            release.set()
+            await runner.close()
+
+class HiddenMeldTests(unittest.TestCase):
+    def test_hidden_concealed_kong_types_do_not_reach_policy(self):
+        from tests.helpers import engine, build_fixture, PlayerFixture, E, S, W
+        from mahjong.core.player import MeldType
+        e=engine()
+        build_fixture(e,{
+            E:PlayerFixture([1,2,3,4,5,6,9,10,11,18,19,20,31,32]),
+            S:PlayerFixture(melds=[(MeldType.AN_GANG,[0]*4,None)]),
+            W:PlayerFixture(melds=[(MeldType.AN_GANG,[8]*4,None)]),
+        },gold=33)
+        before=e.player_view(E)
+        self.assertIsNone(before['players'][int(S)]['melds'][0]['tiles'])
+        a,b=e.state.players[S].melds[0],e.state.players[W].melds[0]
+        a.tiles,b.tiles=b.tiles,a.tiles
+        e.assert_invariants()
+        after=e.player_view(E)
+        self.assertEqual(before,after)
+        self.assertEqual(StrategicAI().choose(before,0),StrategicAI().choose(after,0))
+
+
+class StatisticsTests(unittest.TestCase):
+    def test_ties_clusters_and_closed_orphans_are_not_pickup_success(self):
+        timing={'n':0,'sum':0,'max':0,'over_200ms':0,'over_2s':0}
+        record={'scores':[0]*4,'winner':None,'source':None,'method':None,'patterns':[],
+                'turn':1,'actions':[{} for _ in range(4)],'orphan_entries':[False]*4,'timing':[timing]*4}
+        matches=[{'seed':seed,'strategies':['same']*4,'totals':[0]*4,'records':[record]}
+                 for seed in (1,1,1,1,2,2,2,2)]
+        stats=summarize(matches)['same']
+        self.assertEqual(stats['average_rank'],2.5)
+        self.assertEqual(stats['first_rate'],.25)
+        self.assertEqual(stats['last_rate'],.25)
+        self.assertEqual(stats['seed_cluster_net_per_round']['n'],2)
+        self.assertEqual(stats['seed_cluster_net_per_round']['ci95'],[0,0])
+        record['winner']=0; record['patterns']=['thirteen_orphans']
+        self.assertIsNone(summarize(matches)['same']['orphan_success_per_entry'])
+
+class SearchConstraintTests(unittest.TestCase):
+    def test_lookahead_never_discards_public_picked_tiles(self):
+        from unittest.mock import patch
+        from tests.helpers import engine,build_fixture,PlayerFixture,E
+        e=engine()
+        build_fixture(e,{E:PlayerFixture(hand=sorted(ORPHANS-{0}),picked_orphans=[0,0])},gold=4)
+        view=e.player_view(E)
+        view['legal_actions']=[a for a in view['legal_actions'] if a['type']=='DISCARD']
+        def checked(counts,*args):
+            self.assertGreaterEqual(counts[0],2)
+            return distance(counts,*args)
+        with patch('mahjong.game.advanced.distance',side_effect=checked):
+            decision=StrategicAI(PolicyConfig(search_nodes=512)).choose(view,0)
+        self.assertIn(decision.action,view['legal_actions'])

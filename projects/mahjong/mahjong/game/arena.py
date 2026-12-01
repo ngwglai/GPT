@@ -43,7 +43,7 @@ def run_match(job):
         tracemalloc.start()
     for hand_index in range(options['max_hands']):
         hand_seed = int.from_bytes(hashlib.sha256(f'{seed}:{hand_index}'.encode()).digest()[:8], 'big')
-        state = engine.start_round(identities, dealer, seed=hand_seed, round_id=f'arena-{seed}-{rotation}-{hand_index}')
+        state = engine.start_round(identities, dealer, seed=hand_seed, round_id=f'arena-hand-{hand_index}')
         actions = [Counter() for _ in Seat]
         latencies = [[] for _ in Seat]
         orphan_entries = [False] * 4
@@ -138,8 +138,8 @@ def ratio_interval(pairs):
 def summarize(matches):
     summary = {}
     for name in sorted({s for m in matches for s in m['strategies']}):
-        rounds = wins = selfdraw = ron = dealt = first = last = entries = orphan_wins = 0
-        win_values, loss_values, turns, ranks, match_scores = [], [], [], [], []
+        rounds = wins = selfdraw = ron = dealt = first = last = entries = orphan_wins = entry_wins = 0
+        ranks, match_scores = [], []
         counters = Counter(); timing = Counter(); histogram = Counter(); max_ms = 0
         # Cluster all duplicate seat rotations/opponents under the independent seed.
         clusters = {}
@@ -152,7 +152,7 @@ def summarize(matches):
                 ranks.append(rank); match_scores.append(total)
                 first += (1 / m['totals'].count(total)) if total == max(m['totals']) else 0
                 last += (1 / m['totals'].count(total)) if total == min(m['totals']) else 0
-                cluster = clusters.setdefault(m['seed'], [0, 0, 0, 0, 0])
+                cluster = clusters.setdefault(m['seed'], [0, 0, 0, 0, 0, 0, 0, 0])
                 cluster[0] += total; cluster[1] += len(m['records']); cluster[2] += 1
                 for r in m['records']:
                     rounds += 1
@@ -164,11 +164,12 @@ def summarize(matches):
                     if r['winner'] == s:
                         cluster[3] += 1
                         wins += 1; selfdraw += r['source'] is None; ron += r['source'] is not None
-                        win_values.append(r['scores'][s]); turns.append(r['turn'])
+                        cluster[5] += r['scores'][s]; cluster[7] += r['turn']
                         orphan_wins += 'thirteen_orphans' in r['patterns']
+                        entry_wins += r['orphan_entries'][s]
                     if r['source'] == s:
                         cluster[4] += 1
-                        dealt += 1; loss_values.append(-r['scores'][s])
+                        dealt += 1; cluster[6] -= r['scores'][s]
         quantiles = {}
         if sum(histogram.values()) == timing['n'] and timing['n']:
             for label, q in [('p50',.5),('p95',.95),('p99',.99)]:
@@ -185,10 +186,11 @@ def summarize(matches):
             'deal_in_rate_ci': ratio_interval([(c[4],c[1]) for c in clusters.values()]), 'average_rank': statistics.mean(ranks),
             'first_rate': first / len(ranks), 'last_rate': last / len(ranks),
             'win_rate': wins / rounds, 'self_draw_rate': selfdraw / rounds, 'ron_rate': ron / rounds,
-            'deal_in_rate': dealt / rounds, 'win_net': interval(win_values), 'deal_in_net_loss': interval(loss_values),
-            'win_turn': interval(turns), 'actions_per_round': {k: v / rounds for k, v in counters.items()},
+            'deal_in_rate': dealt / rounds, 'win_net': ratio_interval([(c[5],c[3]) for c in clusters.values()]),
+            'deal_in_net_loss': ratio_interval([(c[6],c[4]) for c in clusters.values()]),
+            'win_turn': ratio_interval([(c[7],c[3]) for c in clusters.values()]), 'actions_per_round': {k: v / rounds for k, v in counters.items()},
             'orphan_entry_rate': entries / rounds, 'orphan_win_rate': orphan_wins / rounds,
-            'orphan_success_per_entry': orphan_wins / entries if entries else None,
+            'orphan_success_per_entry': entry_wins / entries if entries else None,
             'decision_mean_ms': timing['sum'] / max(1, timing['n']), 'decision_max_ms': max_ms,
             'decision_quantile_upper_ms': quantiles, 'decisions': timing['n'], 'over_200ms': timing['over_200ms'], 'over_2s': timing['over_2s']}
     return summary

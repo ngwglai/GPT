@@ -1,0 +1,2898 @@
+{
+  "ablation": {
+    "options": {
+      "strategies": [
+        "advanced",
+        "no_defense",
+        "no_efficiency",
+        "no_gold"
+      ],
+      "configs": {
+        "v1": {
+          "structural_dp": false
+        },
+        "no_defense": {
+          "defense": 0
+        },
+        "no_efficiency": {
+          "efficiency": 0
+        },
+        "no_gold": {
+          "gold_gate": 0
+        },
+        "no_match": {
+          "match_strategy": 0
+        },
+        "search128": {
+          "search_nodes": 128
+        },
+        "search512": {
+          "search_nodes": 512
+        },
+        "cautious": {
+          "defense": 2
+        },
+        "attack": {
+          "defense": 0.5
+        }
+      },
+      "base": 1,
+      "rotations": 0,
+      "hands": 1,
+      "max_hands": 1000,
+      "strict": false,
+      "trace": false
+    },
+    "seed_start": 300000,
+    "independent_seeds": 125,
+    "rounds": 500,
+    "matches": 500,
+    "elapsed_seconds": 54.293504118,
+    "summary": {
+      "advanced": {
+        "seat_rounds": 500,
+        "net_per_round": 2.136,
+        "seed_cluster_net_per_round": {
+          "mean": 2.136,
+          "ci95": [
+            1.2111598701083175,
+            3.060840129891683
+          ],
+          "n": 125
+        },
+        "match_net": {
+          "mean": 2.136,
+          "ci95": [
+            1.2111598701083175,
+            3.060840129891683
+          ],
+          "n": 125
+        },
+        "win_rate_ci": {
+          "mean": 0.36,
+          "ci95": [
+            0.3229117182231194,
+            0.39708828177688055
+          ],
+          "n": 125
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.146,
+          "ci95": [
+            0.11442340924243138,
+            0.1775765907575686
+          ],
+          "n": 125
+        },
+        "average_rank": 2.294,
+        "first_rate": 0.3605,
+        "last_rate": 0.21683333333333324,
+        "win_rate": 0.36,
+        "self_draw_rate": 0.12,
+        "ron_rate": 0.24,
+        "deal_in_rate": 0.146,
+        "win_net": {
+          "mean": 15.261111111111111,
+          "ci95": [
+            14.078112579132242,
+            16.44410964308998
+          ],
+          "n": 125
+        },
+        "deal_in_net_loss": {
+          "mean": 7.027397260273973,
+          "ci95": [
+            6.215078650885522,
+            7.839715869662424
+          ],
+          "n": 125
+        },
+        "win_turn": {
+          "mean": 10.944444444444445,
+          "ci95": [
+            10.512073612135634,
+            11.376815276753256
+          ],
+          "n": 125
+        },
+        "actions_per_round": {
+          "DISCARD": 9.048,
+          "PASS": 0.488,
+          "CHI": 0.672,
+          "SHELVE_GOLD": 0.514,
+          "PENG": 0.602,
+          "DECLARE_TING": 0.652,
+          "HU": 0.368,
+          "BU_GANG": 0.024,
+          "AN_GANG": 0.014,
+          "MING_GANG": 0.038
+        },
+        "orphan_entry_rate": 0.0,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": null,
+        "decision_mean_ms": 6.325699655877597,
+        "decision_max_ms": 86.10586599999692,
+        "decision_quantile_upper_ms": {
+          "p50": 4,
+          "p95": 38,
+          "p99": 47
+        },
+        "decisions": 6210,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "no_defense": {
+        "seat_rounds": 500,
+        "net_per_round": 1.314,
+        "seed_cluster_net_per_round": {
+          "mean": 1.314,
+          "ci95": [
+            0.3130758624731489,
+            2.3149241375268512
+          ],
+          "n": 125
+        },
+        "match_net": {
+          "mean": 1.314,
+          "ci95": [
+            0.3130758624731489,
+            2.3149241375268512
+          ],
+          "n": 125
+        },
+        "win_rate_ci": {
+          "mean": 0.284,
+          "ci95": [
+            0.24450709430796458,
+            0.32349290569203537
+          ],
+          "n": 125
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.17,
+          "ci95": [
+            0.13678989660145674,
+            0.20321010339854328
+          ],
+          "n": 125
+        },
+        "average_rank": 2.444,
+        "first_rate": 0.2935,
+        "last_rate": 0.2628333333333332,
+        "win_rate": 0.284,
+        "self_draw_rate": 0.112,
+        "ron_rate": 0.172,
+        "deal_in_rate": 0.17,
+        "win_net": {
+          "mean": 17.260563380281692,
+          "ci95": [
+            15.91410776987368,
+            18.607018990689703
+          ],
+          "n": 125
+        },
+        "deal_in_net_loss": {
+          "mean": 6.470588235294118,
+          "ci95": [
+            5.562614771786723,
+            7.378561698801512
+          ],
+          "n": 125
+        },
+        "win_turn": {
+          "mean": 11.161971830985916,
+          "ci95": [
+            10.619504916922297,
+            11.704438745049535
+          ],
+          "n": 125
+        },
+        "actions_per_round": {
+          "SHELVE_GOLD": 0.538,
+          "DISCARD": 9.162,
+          "PASS": 0.492,
+          "CHI": 0.56,
+          "PENG": 0.598,
+          "DECLARE_TING": 0.632,
+          "HU": 0.294,
+          "MING_GANG": 0.044,
+          "AN_GANG": 0.01,
+          "BU_GANG": 0.022
+        },
+        "orphan_entry_rate": 0.0,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": null,
+        "decision_mean_ms": 6.373886883743608,
+        "decision_max_ms": 133.18387099999995,
+        "decision_quantile_upper_ms": {
+          "p50": 4,
+          "p95": 38,
+          "p99": 46
+        },
+        "decisions": 6176,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "no_efficiency": {
+        "seat_rounds": 500,
+        "net_per_round": -1.002,
+        "seed_cluster_net_per_round": {
+          "mean": -1.002,
+          "ci95": [
+            -1.7770877735602468,
+            -0.22691222643975306
+          ],
+          "n": 125
+        },
+        "match_net": {
+          "mean": -1.002,
+          "ci95": [
+            -1.7770877735602468,
+            -0.22691222643975306
+          ],
+          "n": 125
+        },
+        "win_rate_ci": {
+          "mean": 0.182,
+          "ci95": [
+            0.14936580538661148,
+            0.2146341946133885
+          ],
+          "n": 125
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.112,
+          "ci95": [
+            0.08283487367508265,
+            0.14116512632491734
+          ],
+          "n": 125
+        },
+        "average_rank": 2.608,
+        "first_rate": 0.1815,
+        "last_rate": 0.24683333333333318,
+        "win_rate": 0.182,
+        "self_draw_rate": 0.054,
+        "ron_rate": 0.128,
+        "deal_in_rate": 0.112,
+        "win_net": {
+          "mean": 16.945054945054945,
+          "ci95": [
+            15.375062022407567,
+            18.515047867702325
+          ],
+          "n": 125
+        },
+        "deal_in_net_loss": {
+          "mean": 7.196428571428571,
+          "ci95": [
+            6.1186535288808654,
+            8.274203613976278
+          ],
+          "n": 125
+        },
+        "win_turn": {
+          "mean": 11.351648351648352,
+          "ci95": [
+            10.654674697467527,
+            12.048622005829177
+          ],
+          "n": 125
+        },
+        "actions_per_round": {
+          "DISCARD": 9.234,
+          "PASS": 1.172,
+          "SHELVE_GOLD": 0.506,
+          "PENG": 0.322,
+          "CHI": 0.398,
+          "DECLARE_TING": 0.42,
+          "HU": 0.19,
+          "MING_GANG": 0.042,
+          "AN_GANG": 0.008,
+          "BU_GANG": 0.008,
+          "PICK_ORPHAN": 0.016
+        },
+        "orphan_entry_rate": 0.008,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": 0.0,
+        "decision_mean_ms": 0.2763524826242603,
+        "decision_max_ms": 37.69085899999425,
+        "decision_quantile_upper_ms": {
+          "p50": 1,
+          "p95": 1,
+          "p99": 1
+        },
+        "decisions": 6158,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "no_gold": {
+        "seat_rounds": 500,
+        "net_per_round": -2.448,
+        "seed_cluster_net_per_round": {
+          "mean": -2.448,
+          "ci95": [
+            -3.1448054543692305,
+            -1.7511945456307694
+          ],
+          "n": 125
+        },
+        "match_net": {
+          "mean": -2.448,
+          "ci95": [
+            -3.1448054543692305,
+            -1.7511945456307694
+          ],
+          "n": 125
+        },
+        "win_rate_ci": {
+          "mean": 0.162,
+          "ci95": [
+            0.1303881084032831,
+            0.1936118915967169
+          ],
+          "n": 125
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.214,
+          "ci95": [
+            0.18074142283803002,
+            0.24725857716196997
+          ],
+          "n": 125
+        },
+        "average_rank": 2.654,
+        "first_rate": 0.1645,
+        "last_rate": 0.27349999999999997,
+        "win_rate": 0.162,
+        "self_draw_rate": 0.06,
+        "ron_rate": 0.102,
+        "deal_in_rate": 0.214,
+        "win_net": {
+          "mean": 12.049382716049383,
+          "ci95": [
+            10.46735524268633,
+            13.631410189412437
+          ],
+          "n": 125
+        },
+        "deal_in_net_loss": {
+          "mean": 5.822429906542056,
+          "ci95": [
+            5.195542255097573,
+            6.449317557986539
+          ],
+          "n": 125
+        },
+        "win_turn": {
+          "mean": 11.481481481481481,
+          "ci95": [
+            10.78040776756267,
+            12.182555195400292
+          ],
+          "n": 125
+        },
+        "actions_per_round": {
+          "DISCARD": 9.398,
+          "PENG": 0.522,
+          "CHI": 0.698,
+          "DECLARE_TING": 0.704,
+          "PASS": 0.364,
+          "SHELVE_GOLD": 0.108,
+          "HU": 0.164,
+          "AN_GANG": 0.008,
+          "MING_GANG": 0.042,
+          "BU_GANG": 0.02,
+          "PICK_ORPHAN": 0.004
+        },
+        "orphan_entry_rate": 0.004,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": 0.0,
+        "decision_mean_ms": 5.160064070811004,
+        "decision_max_ms": 66.28053900000452,
+        "decision_quantile_upper_ms": {
+          "p50": 3,
+          "p95": 24,
+          "p99": 45
+        },
+        "decisions": 6016,
+        "over_200ms": 0,
+        "over_2s": 0
+      }
+    },
+    "cpu_seconds": 95.518247258,
+    "paired_seed_rate_differences": {
+      "no_defense": {
+        "mean": 0.822,
+        "ci95": [
+          -0.8417746017317794,
+          2.485774601731779
+        ],
+        "n": 125
+      },
+      "no_efficiency": {
+        "mean": 3.138,
+        "ci95": [
+          1.7824417559615355,
+          4.493558244038464
+        ],
+        "n": 125
+      },
+      "no_gold": {
+        "mean": 4.584,
+        "ci95": [
+          3.257685452847969,
+          5.91031454715203
+        ],
+        "n": 125
+      }
+    }
+  },
+  "base5": {
+    "options": {
+      "strategies": [
+        "advanced",
+        "normal",
+        "normal",
+        "normal"
+      ],
+      "configs": {
+        "v1": {
+          "structural_dp": false
+        },
+        "no_defense": {
+          "defense": 0
+        },
+        "no_efficiency": {
+          "efficiency": 0
+        },
+        "no_gold": {
+          "gold_gate": 0
+        },
+        "no_match": {
+          "match_strategy": 0
+        },
+        "search128": {
+          "search_nodes": 128
+        },
+        "search512": {
+          "search_nodes": 512
+        },
+        "cautious": {
+          "defense": 2
+        },
+        "attack": {
+          "defense": 0.5
+        }
+      },
+      "base": 5,
+      "rotations": 0,
+      "hands": 1,
+      "max_hands": 1000,
+      "strict": false,
+      "trace": false
+    },
+    "seed_start": 500000,
+    "independent_seeds": 500,
+    "rounds": 2000,
+    "matches": 2000,
+    "elapsed_seconds": 133.887272029,
+    "summary": {
+      "advanced": {
+        "seat_rounds": 2000,
+        "net_per_round": 13.931,
+        "seed_cluster_net_per_round": {
+          "mean": 13.931,
+          "ci95": [
+            12.724403989668,
+            15.137596010331999
+          ],
+          "n": 500
+        },
+        "match_net": {
+          "mean": 13.931,
+          "ci95": [
+            12.724403989668,
+            15.137596010331999
+          ],
+          "n": 500
+        },
+        "win_rate_ci": {
+          "mean": 0.4965,
+          "ci95": [
+            0.47347508797089777,
+            0.5195249120291022
+          ],
+          "n": 500
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.0985,
+          "ci95": [
+            0.08550867898775161,
+            0.1114913210122484
+          ],
+          "n": 500
+        },
+        "average_rank": 1.95025,
+        "first_rate": 0.5175,
+        "last_rate": 0.15474999999999997,
+        "win_rate": 0.4965,
+        "self_draw_rate": 0.1305,
+        "ron_rate": 0.366,
+        "deal_in_rate": 0.0985,
+        "win_net": {
+          "mean": 37.63846928499496,
+          "ci95": [
+            36.876729745039746,
+            38.40020882495018
+          ],
+          "n": 500
+        },
+        "deal_in_net_loss": {
+          "mean": 10.928934010152284,
+          "ci95": [
+            10.341064042080612,
+            11.516803978223956
+          ],
+          "n": 500
+        },
+        "win_turn": {
+          "mean": 11.716012084592146,
+          "ci95": [
+            11.47110114630587,
+            11.960923022878422
+          ],
+          "n": 500
+        },
+        "actions_per_round": {
+          "SHELVE_GOLD": 0.426,
+          "CHI": 1.018,
+          "DISCARD": 10.174,
+          "DECLARE_TING": 0.7915,
+          "HU": 0.5,
+          "PENG": 0.55,
+          "MING_GANG": 0.0415,
+          "PASS": 0.476,
+          "BU_GANG": 0.033,
+          "AN_GANG": 0.0105,
+          "PICK_ORPHAN": 0.0025
+        },
+        "orphan_entry_rate": 0.001,
+        "orphan_win_rate": 0.0005,
+        "orphan_success_per_entry": 0.5,
+        "decision_mean_ms": 6.162638420309575,
+        "decision_max_ms": 78.33346099999972,
+        "decision_quantile_upper_ms": {
+          "p50": 3,
+          "p95": 39,
+          "p99": 49
+        },
+        "decisions": 28046,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "normal": {
+        "seat_rounds": 6000,
+        "net_per_round": -4.643666666666666,
+        "seed_cluster_net_per_round": {
+          "mean": -4.643666666666666,
+          "ci95": [
+            -5.045865336777333,
+            -4.241467996556
+          ],
+          "n": 500
+        },
+        "match_net": {
+          "mean": -4.643666666666666,
+          "ci95": [
+            -5.045865336777333,
+            -4.241467996556
+          ],
+          "n": 500
+        },
+        "win_rate_ci": {
+          "mean": 0.14183333333333334,
+          "ci95": [
+            0.13381966265463657,
+            0.1498470040120301
+          ],
+          "n": 500
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.19316666666666665,
+          "ci95": [
+            0.1856926006519561,
+            0.2006407326813772
+          ],
+          "n": 500
+        },
+        "average_rank": 2.68325,
+        "first_rate": 0.16083333333333333,
+        "last_rate": 0.2817499999999975,
+        "win_rate": 0.14183333333333334,
+        "self_draw_rate": 0.03783333333333333,
+        "ron_rate": 0.104,
+        "deal_in_rate": 0.19316666666666665,
+        "win_net": {
+          "mean": 34.16098707403055,
+          "ci95": [
+            33.23685078925474,
+            35.085123358806364
+          ],
+          "n": 500
+        },
+        "deal_in_net_loss": {
+          "mean": 12.065573770491802,
+          "ci95": [
+            11.798169713093062,
+            12.332977827890543
+          ],
+          "n": 500
+        },
+        "win_turn": {
+          "mean": 11.506462984723854,
+          "ci95": [
+            11.176026441988876,
+            11.836899527458831
+          ],
+          "n": 500
+        },
+        "actions_per_round": {
+          "DISCARD": 10.719666666666667,
+          "PASS": 1.1385,
+          "CHI": 0.5136666666666667,
+          "DECLARE_TING": 0.5866666666666667,
+          "PENG": 0.2935,
+          "HU": 0.144,
+          "SHELVE_GOLD": 0.0665,
+          "MING_GANG": 0.03783333333333333,
+          "BU_GANG": 0.02033333333333333,
+          "AN_GANG": 0.008333333333333333
+        },
+        "orphan_entry_rate": 0.0,
+        "orphan_win_rate": 0.00016666666666666666,
+        "orphan_success_per_entry": null,
+        "decision_mean_ms": 0.376759182521525,
+        "decision_max_ms": 65.53177999995796,
+        "decision_quantile_upper_ms": {
+          "p50": 1,
+          "p95": 1,
+          "p99": 5
+        },
+        "decisions": 81174,
+        "over_200ms": 0,
+        "over_2s": 0
+      }
+    },
+    "cpu_seconds": 181.20280752299945,
+    "paired_seed_rate_differences": {
+      "normal": {
+        "mean": 18.574666666666666,
+        "ci95": [
+          16.965871986224,
+          20.183461347109333
+        ],
+        "n": 500
+      }
+    }
+  },
+  "budgets": {
+    "options": {
+      "strategies": [
+        "advanced",
+        "v1",
+        "search128",
+        "search512"
+      ],
+      "configs": {
+        "v1": {
+          "structural_dp": false
+        },
+        "no_defense": {
+          "defense": 0
+        },
+        "no_efficiency": {
+          "efficiency": 0
+        },
+        "no_gold": {
+          "gold_gate": 0
+        },
+        "no_match": {
+          "match_strategy": 0
+        },
+        "search128": {
+          "search_nodes": 128
+        },
+        "search512": {
+          "search_nodes": 512
+        },
+        "cautious": {
+          "defense": 2
+        },
+        "attack": {
+          "defense": 0.5
+        }
+      },
+      "base": 1,
+      "rotations": 0,
+      "hands": 1,
+      "max_hands": 1000,
+      "strict": false,
+      "trace": false
+    },
+    "seed_start": 400000,
+    "independent_seeds": 125,
+    "rounds": 500,
+    "matches": 500,
+    "elapsed_seconds": 197.26209590300004,
+    "summary": {
+      "advanced": {
+        "seat_rounds": 500,
+        "net_per_round": -0.09,
+        "seed_cluster_net_per_round": {
+          "mean": -0.09,
+          "ci95": [
+            -0.5035149004609456,
+            0.32351490046094566
+          ],
+          "n": 125
+        },
+        "match_net": {
+          "mean": -0.09,
+          "ci95": [
+            -0.5035149004609456,
+            0.32351490046094566
+          ],
+          "n": 125
+        },
+        "win_rate_ci": {
+          "mean": 0.246,
+          "ci95": [
+            0.2267315789019208,
+            0.2652684210980792
+          ],
+          "n": 125
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.172,
+          "ci95": [
+            0.14449684686698513,
+            0.19950315313301484
+          ],
+          "n": 125
+        },
+        "average_rank": 2.488,
+        "first_rate": 0.2535,
+        "last_rate": 0.24449999999999986,
+        "win_rate": 0.246,
+        "self_draw_rate": 0.08,
+        "ron_rate": 0.166,
+        "deal_in_rate": 0.172,
+        "win_net": {
+          "mean": 15.634146341463415,
+          "ci95": [
+            14.232763391531567,
+            17.035529291395264
+          ],
+          "n": 125
+        },
+        "deal_in_net_loss": {
+          "mean": 7.023255813953488,
+          "ci95": [
+            6.245625555674163,
+            7.800886072232814
+          ],
+          "n": 125
+        },
+        "win_turn": {
+          "mean": 10.715447154471544,
+          "ci95": [
+            10.160837677618764,
+            11.270056631324325
+          ],
+          "n": 125
+        },
+        "actions_per_round": {
+          "SHELVE_GOLD": 0.488,
+          "DISCARD": 8.674,
+          "CHI": 0.65,
+          "DECLARE_TING": 0.528,
+          "PASS": 0.536,
+          "HU": 0.252,
+          "MING_GANG": 0.038,
+          "PENG": 0.464,
+          "BU_GANG": 0.022,
+          "AN_GANG": 0.006,
+          "PICK_ORPHAN": 0.004
+        },
+        "orphan_entry_rate": 0.002,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": 0.0,
+        "decision_mean_ms": 4.91564485319882,
+        "decision_max_ms": 63.13013200002615,
+        "decision_quantile_upper_ms": {
+          "p50": 1,
+          "p95": 29,
+          "p99": 48
+        },
+        "decisions": 5831,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "search128": {
+        "seat_rounds": 500,
+        "net_per_round": 0.054,
+        "seed_cluster_net_per_round": {
+          "mean": 0.054,
+          "ci95": [
+            -0.40324772962275196,
+            0.511247729622752
+          ],
+          "n": 125
+        },
+        "match_net": {
+          "mean": 0.054,
+          "ci95": [
+            -0.40324772962275196,
+            0.511247729622752
+          ],
+          "n": 125
+        },
+        "win_rate_ci": {
+          "mean": 0.256,
+          "ci95": [
+            0.23557640074689057,
+            0.27642359925310944
+          ],
+          "n": 125
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.162,
+          "ci95": [
+            0.13458711016634223,
+            0.18941288983365778
+          ],
+          "n": 125
+        },
+        "average_rank": 2.501,
+        "first_rate": 0.2605,
+        "last_rate": 0.25449999999999984,
+        "win_rate": 0.256,
+        "self_draw_rate": 0.084,
+        "ron_rate": 0.172,
+        "deal_in_rate": 0.162,
+        "win_net": {
+          "mean": 15.59375,
+          "ci95": [
+            14.266929049513818,
+            16.92057095048618
+          ],
+          "n": 125
+        },
+        "deal_in_net_loss": {
+          "mean": 7.493827160493828,
+          "ci95": [
+            6.761225144450743,
+            8.226429176536913
+          ],
+          "n": 125
+        },
+        "win_turn": {
+          "mean": 10.3671875,
+          "ci95": [
+            9.843738904447521,
+            10.890636095552479
+          ],
+          "n": 125
+        },
+        "actions_per_round": {
+          "DISCARD": 8.692,
+          "PASS": 0.486,
+          "DECLARE_TING": 0.542,
+          "CHI": 0.678,
+          "HU": 0.264,
+          "SHELVE_GOLD": 0.488,
+          "MING_GANG": 0.038,
+          "PENG": 0.482,
+          "BU_GANG": 0.028,
+          "AN_GANG": 0.004,
+          "PICK_ORPHAN": 0.004
+        },
+        "orphan_entry_rate": 0.002,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": 0.0,
+        "decision_mean_ms": 3.9797242861781195,
+        "decision_max_ms": 64.1617509999719,
+        "decision_quantile_upper_ms": {
+          "p50": 1,
+          "p95": 18,
+          "p99": 47
+        },
+        "decisions": 5853,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "search512": {
+        "seat_rounds": 500,
+        "net_per_round": 0.188,
+        "seed_cluster_net_per_round": {
+          "mean": 0.188,
+          "ci95": [
+            -0.2684703298275839,
+            0.6444703298275839
+          ],
+          "n": 125
+        },
+        "match_net": {
+          "mean": 0.188,
+          "ci95": [
+            -0.2684703298275839,
+            0.6444703298275839
+          ],
+          "n": 125
+        },
+        "win_rate_ci": {
+          "mean": 0.244,
+          "ci95": [
+            0.22357640074689056,
+            0.26442359925310943
+          ],
+          "n": 125
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.16,
+          "ci95": [
+            0.13365675700273594,
+            0.18634324299726407
+          ],
+          "n": 125
+        },
+        "average_rank": 2.484,
+        "first_rate": 0.2465,
+        "last_rate": 0.24449999999999986,
+        "win_rate": 0.244,
+        "self_draw_rate": 0.082,
+        "ron_rate": 0.162,
+        "deal_in_rate": 0.16,
+        "win_net": {
+          "mean": 16.5,
+          "ci95": [
+            15.110411374600044,
+            17.889588625399956
+          ],
+          "n": 125
+        },
+        "deal_in_net_loss": {
+          "mean": 6.8875,
+          "ci95": [
+            6.15733605429958,
+            7.6176639457004205
+          ],
+          "n": 125
+        },
+        "win_turn": {
+          "mean": 10.418032786885245,
+          "ci95": [
+            9.839551255262776,
+            10.996514318507714
+          ],
+          "n": 125
+        },
+        "actions_per_round": {
+          "DISCARD": 8.656,
+          "CHI": 0.702,
+          "DECLARE_TING": 0.554,
+          "HU": 0.254,
+          "SHELVE_GOLD": 0.502,
+          "PASS": 0.498,
+          "MING_GANG": 0.042,
+          "PENG": 0.456,
+          "BU_GANG": 0.022,
+          "AN_GANG": 0.004,
+          "PICK_ORPHAN": 0.004
+        },
+        "orphan_entry_rate": 0.002,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": 0.0,
+        "decision_mean_ms": 8.694704168804229,
+        "decision_max_ms": 95.42286700002478,
+        "decision_quantile_upper_ms": {
+          "p50": 5,
+          "p95": 43,
+          "p99": 59
+        },
+        "decisions": 5847,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "v1": {
+        "seat_rounds": 500,
+        "net_per_round": -0.152,
+        "seed_cluster_net_per_round": {
+          "mean": -0.152,
+          "ci95": [
+            -0.6333533246734602,
+            0.3293533246734601
+          ],
+          "n": 125
+        },
+        "match_net": {
+          "mean": -0.152,
+          "ci95": [
+            -0.6333533246734602,
+            0.3293533246734601
+          ],
+          "n": 125
+        },
+        "win_rate_ci": {
+          "mean": 0.236,
+          "ci95": [
+            0.21494893949495425,
+            0.2570510605050457
+          ],
+          "n": 125
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.16,
+          "ci95": [
+            0.13425148923817898,
+            0.18574851076182103
+          ],
+          "n": 125
+        },
+        "average_rank": 2.527,
+        "first_rate": 0.2395,
+        "last_rate": 0.2564999999999998,
+        "win_rate": 0.236,
+        "self_draw_rate": 0.082,
+        "ron_rate": 0.154,
+        "deal_in_rate": 0.16,
+        "win_net": {
+          "mean": 16.203389830508474,
+          "ci95": [
+            14.782975757250538,
+            17.62380390376641
+          ],
+          "n": 125
+        },
+        "deal_in_net_loss": {
+          "mean": 6.9375,
+          "ci95": [
+            6.130187408271754,
+            7.744812591728246
+          ],
+          "n": 125
+        },
+        "win_turn": {
+          "mean": 10.423728813559322,
+          "ci95": [
+            9.859673425626372,
+            10.987784201492271
+          ],
+          "n": 125
+        },
+        "actions_per_round": {
+          "SHELVE_GOLD": 0.484,
+          "DISCARD": 8.688,
+          "PASS": 0.498,
+          "DECLARE_TING": 0.528,
+          "CHI": 0.666,
+          "HU": 0.242,
+          "MING_GANG": 0.036,
+          "PENG": 0.476,
+          "BU_GANG": 0.02,
+          "AN_GANG": 0.004,
+          "PICK_ORPHAN": 0.004
+        },
+        "orphan_entry_rate": 0.002,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": 0.0,
+        "decision_mean_ms": 7.2845267932334385,
+        "decision_max_ms": 67.73118799998201,
+        "decision_quantile_upper_ms": {
+          "p50": 5,
+          "p95": 40,
+          "p99": 49
+        },
+        "decisions": 5823,
+        "over_200ms": 0,
+        "over_2s": 0
+      }
+    },
+    "cpu_seconds": 98.57592144099995,
+    "paired_seed_rate_differences": {
+      "search128": {
+        "mean": -0.144,
+        "ci95": [
+          -0.8533192908061061,
+          0.5653192908061061
+        ],
+        "n": 125
+      },
+      "search512": {
+        "mean": -0.278,
+        "ci95": [
+          -0.9993796424862214,
+          0.4433796424862213
+        ],
+        "n": 125
+      },
+      "v1": {
+        "mean": 0.062,
+        "ci95": [
+          -0.631247496241538,
+          0.7552474962415381
+        ],
+        "n": 125
+      }
+    }
+  },
+  "generalization": {
+    "schema": 1,
+    "options": {
+      "strategies": [
+        "advanced",
+        "normal",
+        "normal",
+        "normal"
+      ],
+      "matches": 100,
+      "seed": 810000,
+      "hands": 1,
+      "rotations": 0,
+      "max_hands": 1000,
+      "base": 1,
+      "workers": 1,
+      "configs": {},
+      "trace": false,
+      "strict": false,
+      "memory": false,
+      "show": false,
+      "replay_hand": null,
+      "replay_seat": null
+    },
+    "elapsed_seconds": 109.51742283399994,
+    "rounds": 400,
+    "summary": {
+      "advanced": {
+        "seat_rounds": 400,
+        "net_per_round": 5.9425,
+        "seed_cluster_net_per_round": {
+          "mean": 5.9425,
+          "ci95": [
+            4.875197757015948,
+            7.009802242984052
+          ],
+          "n": 100
+        },
+        "match_net": {
+          "mean": 5.9425,
+          "ci95": [
+            4.875197757015948,
+            7.009802242984052
+          ],
+          "n": 100
+        },
+        "win_rate_ci": {
+          "mean": 0.5,
+          "ci95": [
+            0.4512481028600171,
+            0.548751897139983
+          ],
+          "n": 100
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.085,
+          "ci95": [
+            0.05695090163317332,
+            0.1130490983668267
+          ],
+          "n": 100
+        },
+        "average_rank": 1.95125,
+        "first_rate": 0.518125,
+        "last_rate": 0.1539583333333334,
+        "win_rate": 0.5,
+        "self_draw_rate": 0.1075,
+        "ron_rate": 0.3925,
+        "deal_in_rate": 0.085,
+        "win_net": {
+          "mean": 15.135,
+          "ci95": [
+            14.189115448007005,
+            16.080884551992995
+          ],
+          "n": 100
+        },
+        "deal_in_net_loss": {
+          "mean": 5.029411764705882,
+          "ci95": [
+            3.937456315563238,
+            6.121367213848527
+          ],
+          "n": 100
+        },
+        "win_turn": {
+          "mean": 11.065,
+          "ci95": [
+            10.551335346825176,
+            11.578664653174823
+          ],
+          "n": 100
+        },
+        "actions_per_round": {
+          "DISCARD": 9.3475,
+          "PENG": 0.5325,
+          "DECLARE_TING": 0.7475,
+          "CHI": 1.015,
+          "SHELVE_GOLD": 0.47,
+          "PASS": 0.53,
+          "HU": 0.5,
+          "MING_GANG": 0.0525,
+          "BU_GANG": 0.02,
+          "AN_GANG": 0.015,
+          "PICK_ORPHAN": 0.0075
+        },
+        "orphan_entry_rate": 0.0025,
+        "orphan_win_rate": 0.0025,
+        "orphan_success_per_entry": 1.0,
+        "decision_mean_ms": 9.677168049102939,
+        "decision_max_ms": 178.08536000006825,
+        "decision_quantile_upper_ms": {
+          "p50": 7,
+          "p95": 46,
+          "p99": 56
+        },
+        "decisions": 5295,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "normal": {
+        "seat_rounds": 1200,
+        "net_per_round": -1.9808333333333332,
+        "seed_cluster_net_per_round": {
+          "mean": -1.9808333333333332,
+          "ci95": [
+            -2.3366007476613504,
+            -1.625065919005316
+          ],
+          "n": 100
+        },
+        "match_net": {
+          "mean": -1.9808333333333332,
+          "ci95": [
+            -2.3366007476613504,
+            -1.625065919005316
+          ],
+          "n": 100
+        },
+        "win_rate_ci": {
+          "mean": 0.1525,
+          "ci95": [
+            0.13511881411135526,
+            0.16988118588864473
+          ],
+          "n": 100
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.20833333333333334,
+          "ci95": [
+            0.192,
+            0.22466666666666668
+          ],
+          "n": 100
+        },
+        "average_rank": 2.682916666666667,
+        "first_rate": 0.16062500000000002,
+        "last_rate": 0.2820138888888888,
+        "win_rate": 0.1525,
+        "self_draw_rate": 0.04666666666666667,
+        "ron_rate": 0.10583333333333333,
+        "deal_in_rate": 0.20833333333333334,
+        "win_net": {
+          "mean": 11.497267759562842,
+          "ci95": [
+            10.356431926952222,
+            12.638103592173461
+          ],
+          "n": 100
+        },
+        "deal_in_net_loss": {
+          "mean": 6.548,
+          "ci95": [
+            6.1218466939714204,
+            6.97415330602858
+          ],
+          "n": 100
+        },
+        "win_turn": {
+          "mean": 11.12568306010929,
+          "ci95": [
+            10.47990056447821,
+            11.77146555574037
+          ],
+          "n": 100
+        },
+        "actions_per_round": {
+          "DISCARD": 10.035,
+          "PASS": 1.1,
+          "PENG": 0.30833333333333335,
+          "DECLARE_TING": 0.49416666666666664,
+          "SHELVE_GOLD": 0.0675,
+          "HU": 0.15583333333333332,
+          "CHI": 0.5158333333333334,
+          "MING_GANG": 0.029166666666666667,
+          "AN_GANG": 0.009166666666666667,
+          "BU_GANG": 0.013333333333333334
+        },
+        "orphan_entry_rate": 0.0,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": null,
+        "decision_mean_ms": 0.5328266368985596,
+        "decision_max_ms": 44.41789699990295,
+        "decision_quantile_upper_ms": {
+          "p50": 1,
+          "p95": 1,
+          "p99": 5
+        },
+        "decisions": 15274,
+        "over_200ms": 0,
+        "over_2s": 0
+      }
+    },
+    "matches": 400,
+    "independent_seeds": 100,
+    "seed_start": 810000,
+    "cpu_seconds": 36.982740067999984,
+    "paired_seed_rate_differences": {
+      "normal": {
+        "mean": 7.923333333333333,
+        "ci95": [
+          6.500263676021264,
+          9.346402990645402
+        ],
+        "n": 100
+      }
+    }
+  },
+  "legacy": {
+    "options": {
+      "strategies": [
+        "advanced",
+        "legacy_advanced",
+        "legacy_advanced",
+        "legacy_advanced"
+      ],
+      "configs": {
+        "v1": {
+          "structural_dp": false
+        },
+        "no_defense": {
+          "defense": 0
+        },
+        "no_efficiency": {
+          "efficiency": 0
+        },
+        "no_gold": {
+          "gold_gate": 0
+        },
+        "no_match": {
+          "match_strategy": 0
+        },
+        "search128": {
+          "search_nodes": 128
+        },
+        "search512": {
+          "search_nodes": 512
+        },
+        "cautious": {
+          "defense": 2
+        },
+        "attack": {
+          "defense": 0.5
+        }
+      },
+      "base": 1,
+      "rotations": 0,
+      "hands": 1,
+      "max_hands": 1000,
+      "strict": false,
+      "trace": false
+    },
+    "seed_start": 200000,
+    "independent_seeds": 500,
+    "rounds": 2000,
+    "matches": 2000,
+    "elapsed_seconds": null,
+    "resumed_seconds": 30.75305549800001,
+    "summary": {
+      "advanced": {
+        "seat_rounds": 2000,
+        "net_per_round": 3.802,
+        "seed_cluster_net_per_round": {
+          "mean": 3.802,
+          "ci95": [
+            3.354343028922022,
+            4.249656971077978
+          ],
+          "n": 500
+        },
+        "match_net": {
+          "mean": 3.802,
+          "ci95": [
+            3.354343028922022,
+            4.249656971077978
+          ],
+          "n": 500
+        },
+        "win_rate_ci": {
+          "mean": 0.3865,
+          "ci95": [
+            0.3658307878849019,
+            0.4071692121150981
+          ],
+          "n": 500
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.124,
+          "ci95": [
+            0.10954950691842658,
+            0.13845049308157342
+          ],
+          "n": 500
+        },
+        "average_rank": 2.21025,
+        "first_rate": 0.398125,
+        "last_rate": 0.2048749999999996,
+        "win_rate": 0.3865,
+        "self_draw_rate": 0.1115,
+        "ron_rate": 0.275,
+        "deal_in_rate": 0.124,
+        "win_net": {
+          "mean": 14.886157826649418,
+          "ci95": [
+            14.367905894013496,
+            15.40440975928534
+          ],
+          "n": 500
+        },
+        "deal_in_net_loss": {
+          "mean": 5.05241935483871,
+          "ci95": [
+            4.642930847197471,
+            5.461907862479949
+          ],
+          "n": 500
+        },
+        "win_turn": {
+          "mean": 11.796895213454075,
+          "ci95": [
+            11.548684326952465,
+            12.045106099955685
+          ],
+          "n": 500
+        },
+        "actions_per_round": {
+          "SHELVE_GOLD": 0.5155,
+          "DISCARD": 9.638,
+          "CHI": 0.726,
+          "PASS": 0.5325,
+          "PENG": 0.5985,
+          "DECLARE_TING": 0.6865,
+          "HU": 0.396,
+          "MING_GANG": 0.052,
+          "PICK_ORPHAN": 0.0185,
+          "AN_GANG": 0.0155,
+          "BU_GANG": 0.0265
+        },
+        "orphan_entry_rate": 0.0075,
+        "orphan_win_rate": 0.004,
+        "orphan_success_per_entry": 0.5333333333333333,
+        "decision_mean_ms": 5.611082790087976,
+        "decision_max_ms": 70.99289900000372,
+        "decision_quantile_upper_ms": {
+          "p50": 4,
+          "p95": 36,
+          "p99": 43
+        },
+        "decisions": 26411,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "legacy_advanced": {
+        "seat_rounds": 6000,
+        "net_per_round": -1.2673333333333334,
+        "seed_cluster_net_per_round": {
+          "mean": -1.2673333333333334,
+          "ci95": [
+            -1.4165523236926594,
+            -1.1181143429740075
+          ],
+          "n": 500
+        },
+        "match_net": {
+          "mean": -1.2673333333333334,
+          "ci95": [
+            -1.4165523236926594,
+            -1.1181143429740075
+          ],
+          "n": 500
+        },
+        "win_rate_ci": {
+          "mean": 0.18916666666666668,
+          "ci95": [
+            0.18155009672944752,
+            0.19678323660388583
+          ],
+          "n": 500
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.18333333333333332,
+          "ci95": [
+            0.17584810256993097,
+            0.19081856409673567
+          ],
+          "n": 500
+        },
+        "average_rank": 2.5965833333333332,
+        "first_rate": 0.200625,
+        "last_rate": 0.2650416666666646,
+        "win_rate": 0.18916666666666668,
+        "self_draw_rate": 0.05616666666666666,
+        "ron_rate": 0.133,
+        "deal_in_rate": 0.18333333333333332,
+        "win_net": {
+          "mean": 10.166519823788546,
+          "ci95": [
+            9.70655805988632,
+            10.626481587690773
+          ],
+          "n": 500
+        },
+        "deal_in_net_loss": {
+          "mean": 4.7318181818181815,
+          "ci95": [
+            4.513814924479256,
+            4.949821439157107
+          ],
+          "n": 500
+        },
+        "win_turn": {
+          "mean": 11.334801762114537,
+          "ci95": [
+            11.090254566161857,
+            11.579348958067218
+          ],
+          "n": 500
+        },
+        "actions_per_round": {
+          "DISCARD": 10.07,
+          "CHI": 0.621,
+          "PENG": 0.5051666666666667,
+          "DECLARE_TING": 0.7383333333333333,
+          "HU": 0.193,
+          "PASS": 0.3845,
+          "BU_GANG": 0.0305,
+          "SHELVE_GOLD": 0.0745,
+          "AN_GANG": 0.014333333333333333,
+          "MING_GANG": 0.03933333333333333
+        },
+        "orphan_entry_rate": 0.0,
+        "orphan_win_rate": 0.0005,
+        "orphan_success_per_entry": null,
+        "decision_mean_ms": 4.341839271900981,
+        "decision_max_ms": 84.0049090000008,
+        "decision_quantile_upper_ms": {
+          "p50": 3,
+          "p95": 12,
+          "p99": 42
+        },
+        "decisions": 76024,
+        "over_200ms": 0,
+        "over_2s": 0
+      }
+    },
+    "cpu_seconds": 437.3615653630003,
+    "note": "Resumed persisted prefix after environment pause; total wall time unavailable.",
+    "paired_seed_rate_differences": {
+      "legacy_advanced": {
+        "mean": 5.069333333333334,
+        "ci95": [
+          4.47245737189603,
+          5.6662092947706375
+        ],
+        "n": 500
+      }
+    }
+  },
+  "match1": {
+    "options": {
+      "strategies": [
+        "advanced",
+        "no_match",
+        "normal",
+        "legacy_advanced"
+      ],
+      "configs": {
+        "v1": {
+          "structural_dp": false
+        },
+        "no_defense": {
+          "defense": 0
+        },
+        "no_efficiency": {
+          "efficiency": 0
+        },
+        "no_gold": {
+          "gold_gate": 0
+        },
+        "no_match": {
+          "match_strategy": 0
+        },
+        "search128": {
+          "search_nodes": 128
+        },
+        "search512": {
+          "search_nodes": 512
+        },
+        "cautious": {
+          "defense": 2
+        },
+        "attack": {
+          "defense": 0.5
+        }
+      },
+      "base": 1,
+      "rotations": 1,
+      "hands": 1,
+      "max_hands": 1000,
+      "strict": false,
+      "trace": false
+    },
+    "seed_start": 600000,
+    "independent_seeds": 12,
+    "rounds": 265,
+    "matches": 48,
+    "elapsed_seconds": 38.61789864299999,
+    "summary": {
+      "advanced": {
+        "seat_rounds": 265,
+        "net_per_round": 2.818867924528302,
+        "seed_cluster_net_per_round": {
+          "mean": 2.818867924528302,
+          "ci95": [
+            1.366023569040984,
+            4.2717122800156195
+          ],
+          "n": 12
+        },
+        "match_net": {
+          "mean": 15.5625,
+          "ci95": [
+            7.558759480055214,
+            23.566240519944785
+          ],
+          "n": 12
+        },
+        "win_rate_ci": {
+          "mean": 0.3622641509433962,
+          "ci95": [
+            0.29878385820572106,
+            0.42574444368107134
+          ],
+          "n": 12
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.13584905660377358,
+          "ci95": [
+            0.09578180747923701,
+            0.17591630572831016
+          ],
+          "n": 12
+        },
+        "average_rank": 2.0104166666666665,
+        "first_rate": 0.3020833333333333,
+        "last_rate": 0.10416666666666667,
+        "win_rate": 0.3622641509433962,
+        "self_draw_rate": 0.1169811320754717,
+        "ron_rate": 0.24528301886792453,
+        "deal_in_rate": 0.13584905660377358,
+        "win_net": {
+          "mean": 16.03125,
+          "ci95": [
+            14.405989363509226,
+            17.656510636490776
+          ],
+          "n": 12
+        },
+        "deal_in_net_loss": {
+          "mean": 5.833333333333333,
+          "ci95": [
+            4.573922696759562,
+            7.092743969907104
+          ],
+          "n": 12
+        },
+        "win_turn": {
+          "mean": 11.020833333333334,
+          "ci95": [
+            10.138323824658997,
+            11.903342842007671
+          ],
+          "n": 12
+        },
+        "actions_per_round": {
+          "DISCARD": 9.105660377358491,
+          "SHELVE_GOLD": 0.4830188679245283,
+          "PASS": 0.5283018867924528,
+          "PENG": 0.5094339622641509,
+          "DECLARE_TING": 0.6415094339622641,
+          "CHI": 0.7018867924528301,
+          "HU": 0.37358490566037733,
+          "MING_GANG": 0.03773584905660377,
+          "BU_GANG": 0.026415094339622643,
+          "AN_GANG": 0.011320754716981131,
+          "PICK_ORPHAN": 0.007547169811320755
+        },
+        "orphan_entry_rate": 0.0037735849056603774,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": 0.0,
+        "decision_mean_ms": 8.742988941694504,
+        "decision_max_ms": 85.52545499998132,
+        "decision_quantile_upper_ms": {
+          "p50": 6,
+          "p95": 43,
+          "p99": 54
+        },
+        "decisions": 3293,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "legacy_advanced": {
+        "seat_rounds": 265,
+        "net_per_round": -1.3245283018867924,
+        "seed_cluster_net_per_round": {
+          "mean": -1.3245283018867924,
+          "ci95": [
+            -2.3096269561118743,
+            -0.33942964766171047
+          ],
+          "n": 12
+        },
+        "match_net": {
+          "mean": -7.3125,
+          "ci95": [
+            -12.885709472625049,
+            -1.7392905273749513
+          ],
+          "n": 12
+        },
+        "win_rate_ci": {
+          "mean": 0.21509433962264152,
+          "ci95": [
+            0.15884364782990623,
+            0.2713450314153768
+          ],
+          "n": 12
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.1660377358490566,
+          "ci95": [
+            0.1218716676645836,
+            0.2102038040335296
+          ],
+          "n": 12
+        },
+        "average_rank": 2.7083333333333335,
+        "first_rate": 0.14583333333333334,
+        "last_rate": 0.1875,
+        "win_rate": 0.21509433962264152,
+        "self_draw_rate": 0.07169811320754717,
+        "ron_rate": 0.14339622641509434,
+        "deal_in_rate": 0.1660377358490566,
+        "win_net": {
+          "mean": 11.701754385964913,
+          "ci95": [
+            9.934583940602174,
+            13.468924831327652
+          ],
+          "n": 12
+        },
+        "deal_in_net_loss": {
+          "mean": 5.409090909090909,
+          "ci95": [
+            4.4728597581961,
+            6.345322059985718
+          ],
+          "n": 12
+        },
+        "win_turn": {
+          "mean": 10.649122807017545,
+          "ci95": [
+            10.225113929651108,
+            11.07313168438398
+          ],
+          "n": 12
+        },
+        "actions_per_round": {
+          "DISCARD": 9.320754716981131,
+          "CHI": 0.8452830188679246,
+          "DECLARE_TING": 0.7433962264150943,
+          "PASS": 0.4528301886792453,
+          "HU": 0.22264150943396227,
+          "PENG": 0.539622641509434,
+          "SHELVE_GOLD": 0.10566037735849057,
+          "AN_GANG": 0.011320754716981131,
+          "MING_GANG": 0.026415094339622643,
+          "BU_GANG": 0.03018867924528302
+        },
+        "orphan_entry_rate": 0.0,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": null,
+        "decision_mean_ms": 5.686358227983538,
+        "decision_max_ms": 64.61711699995476,
+        "decision_quantile_upper_ms": {
+          "p50": 3,
+          "p95": 36,
+          "p99": 47
+        },
+        "decisions": 3259,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "no_match": {
+        "seat_rounds": 265,
+        "net_per_round": 2.920754716981132,
+        "seed_cluster_net_per_round": {
+          "mean": 2.920754716981132,
+          "ci95": [
+            2.0601654952598705,
+            3.7813439387023933
+          ],
+          "n": 12
+        },
+        "match_net": {
+          "mean": 16.125,
+          "ci95": [
+            10.848055507036465,
+            21.401944492963537
+          ],
+          "n": 12
+        },
+        "win_rate_ci": {
+          "mean": 0.33962264150943394,
+          "ci95": [
+            0.2800625118106371,
+            0.39918277120823076
+          ],
+          "n": 12
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.1169811320754717,
+          "ci95": [
+            0.07017365627221667,
+            0.16378860787872673
+          ],
+          "n": 12
+        },
+        "average_rank": 1.71875,
+        "first_rate": 0.5520833333333334,
+        "last_rate": 0.03125,
+        "win_rate": 0.33962264150943394,
+        "self_draw_rate": 0.09433962264150944,
+        "ron_rate": 0.24528301886792453,
+        "deal_in_rate": 0.1169811320754717,
+        "win_net": {
+          "mean": 16.855555555555554,
+          "ci95": [
+            15.150368708372293,
+            18.560742402738814
+          ],
+          "n": 12
+        },
+        "deal_in_net_loss": {
+          "mean": 4.870967741935484,
+          "ci95": [
+            3.899890188148709,
+            5.842045295722259
+          ],
+          "n": 12
+        },
+        "win_turn": {
+          "mean": 11.6,
+          "ci95": [
+            10.83977489918727,
+            12.360225100812729
+          ],
+          "n": 12
+        },
+        "actions_per_round": {
+          "DISCARD": 9.290566037735848,
+          "PENG": 0.5358490566037736,
+          "DECLARE_TING": 0.5962264150943396,
+          "PASS": 0.5849056603773585,
+          "CHI": 0.6264150943396226,
+          "MING_GANG": 0.04905660377358491,
+          "SHELVE_GOLD": 0.4981132075471698,
+          "HU": 0.3471698113207547,
+          "BU_GANG": 0.03773584905660377,
+          "AN_GANG": 0.022641509433962263
+        },
+        "orphan_entry_rate": 0.0,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": null,
+        "decision_mean_ms": 9.188422291666795,
+        "decision_max_ms": 63.63990500000227,
+        "decision_quantile_upper_ms": {
+          "p50": 6,
+          "p95": 44,
+          "p99": 52
+        },
+        "decisions": 3336,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "normal": {
+        "seat_rounds": 265,
+        "net_per_round": -4.415094339622642,
+        "seed_cluster_net_per_round": {
+          "mean": -4.415094339622642,
+          "ci95": [
+            -5.068370755281431,
+            -3.7618179239638527
+          ],
+          "n": 12
+        },
+        "match_net": {
+          "mean": -24.375,
+          "ci95": [
+            -28.32527607397332,
+            -20.42472392602668
+          ],
+          "n": 12
+        },
+        "win_rate_ci": {
+          "mean": 0.06415094339622641,
+          "ci95": [
+            0.040089867166531234,
+            0.0882120196259216
+          ],
+          "n": 12
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.25660377358490566,
+          "ci95": [
+            0.1961947577465918,
+            0.31701278942321953
+          ],
+          "n": 12
+        },
+        "average_rank": 3.5625,
+        "first_rate": 0.0,
+        "last_rate": 0.6770833333333334,
+        "win_rate": 0.06415094339622641,
+        "self_draw_rate": 0.022641509433962263,
+        "ron_rate": 0.04150943396226415,
+        "deal_in_rate": 0.25660377358490566,
+        "win_net": {
+          "mean": 11.352941176470589,
+          "ci95": [
+            6.741865602993543,
+            15.964016749947636
+          ],
+          "n": 12
+        },
+        "deal_in_net_loss": {
+          "mean": 8.147058823529411,
+          "ci95": [
+            7.418851013579887,
+            8.875266633478935
+          ],
+          "n": 12
+        },
+        "win_turn": {
+          "mean": 10.352941176470589,
+          "ci95": [
+            8.86488449993283,
+            11.840997853008348
+          ],
+          "n": 12
+        },
+        "actions_per_round": {
+          "DISCARD": 9.81132075471698,
+          "PASS": 1.0,
+          "CHI": 0.3320754716981132,
+          "DECLARE_TING": 0.44528301886792454,
+          "HU": 0.06415094339622641,
+          "PENG": 0.30566037735849055,
+          "AN_GANG": 0.011320754716981131,
+          "BU_GANG": 0.022641509433962263,
+          "SHELVE_GOLD": 0.06037735849056604,
+          "MING_GANG": 0.033962264150943396
+        },
+        "orphan_entry_rate": 0.0,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": null,
+        "decision_mean_ms": 0.46492423040926045,
+        "decision_max_ms": 41.42992599997797,
+        "decision_quantile_upper_ms": {
+          "p50": 1,
+          "p95": 1,
+          "p99": 5
+        },
+        "decisions": 3203,
+        "over_200ms": 0,
+        "over_2s": 0
+      }
+    },
+    "cpu_seconds": 50.24187107599997,
+    "paired_seed_rate_differences": {
+      "legacy_advanced": {
+        "mean": 4.109045815295815,
+        "ci95": [
+          1.8235088512834747,
+          6.3945827793081556
+        ],
+        "n": 12
+      },
+      "no_match": {
+        "mean": -0.030244604429386923,
+        "ci95": [
+          -1.7605818925914023,
+          1.7000926837326285
+        ],
+        "n": 12
+      },
+      "normal": {
+        "mean": 7.240961634983375,
+        "ci95": [
+          5.261218536057804,
+          9.220704733908946
+        ],
+        "n": 12
+      }
+    }
+  },
+  "match2": {
+    "options": {
+      "strategies": [
+        "advanced",
+        "no_match",
+        "normal",
+        "legacy_advanced"
+      ],
+      "configs": {
+        "v1": {
+          "structural_dp": false
+        },
+        "no_defense": {
+          "defense": 0
+        },
+        "no_efficiency": {
+          "efficiency": 0
+        },
+        "no_gold": {
+          "gold_gate": 0
+        },
+        "no_match": {
+          "match_strategy": 0
+        },
+        "search128": {
+          "search_nodes": 128
+        },
+        "search512": {
+          "search_nodes": 512
+        },
+        "cautious": {
+          "defense": 2
+        },
+        "attack": {
+          "defense": 0.5
+        }
+      },
+      "base": 5,
+      "rotations": 2,
+      "hands": 1,
+      "max_hands": 1000,
+      "strict": false,
+      "trace": false
+    },
+    "seed_start": 700000,
+    "independent_seeds": 12,
+    "rounds": 542,
+    "matches": 48,
+    "elapsed_seconds": 65.665405711,
+    "summary": {
+      "advanced": {
+        "seat_rounds": 542,
+        "net_per_round": 4.119926199261992,
+        "seed_cluster_net_per_round": {
+          "mean": 4.119926199261992,
+          "ci95": [
+            3.170810331164388,
+            5.069042067359597
+          ],
+          "n": 12
+        },
+        "match_net": {
+          "mean": 46.520833333333336,
+          "ci95": [
+            35.11455758478069,
+            57.92710908188598
+          ],
+          "n": 12
+        },
+        "win_rate_ci": {
+          "mean": 0.3191881918819188,
+          "ci95": [
+            0.3027616484915491,
+            0.3356147352722886
+          ],
+          "n": 12
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.12915129151291513,
+          "ci95": [
+            0.1046916264745997,
+            0.15361095655123055
+          ],
+          "n": 12
+        },
+        "average_rank": 2.0104166666666665,
+        "first_rate": 0.3125,
+        "last_rate": 0.0625,
+        "win_rate": 0.3191881918819188,
+        "self_draw_rate": 0.08671586715867159,
+        "ron_rate": 0.23247232472324722,
+        "deal_in_rate": 0.12915129151291513,
+        "win_net": {
+          "mean": 37.543352601156066,
+          "ci95": [
+            35.2972605014126,
+            39.78944470089953
+          ],
+          "n": 12
+        },
+        "deal_in_net_loss": {
+          "mean": 11.128571428571428,
+          "ci95": [
+            10.24578021882815,
+            12.011362638314706
+          ],
+          "n": 12
+        },
+        "win_turn": {
+          "mean": 11.23121387283237,
+          "ci95": [
+            10.734435769344032,
+            11.727991976320709
+          ],
+          "n": 12
+        },
+        "actions_per_round": {
+          "DISCARD": 9.29520295202952,
+          "CHI": 0.7490774907749077,
+          "DECLARE_TING": 0.6512915129151291,
+          "MING_GANG": 0.05904059040590406,
+          "PASS": 0.4944649446494465,
+          "HU": 0.32287822878228783,
+          "PENG": 0.5129151291512916,
+          "SHELVE_GOLD": 0.3856088560885609,
+          "AN_GANG": 0.014760147601476014,
+          "BU_GANG": 0.023985239852398525,
+          "PICK_ORPHAN": 0.007380073800738007
+        },
+        "orphan_entry_rate": 0.0036900369003690036,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": 0.0,
+        "decision_mean_ms": 7.109710394457364,
+        "decision_max_ms": 74.81499300001815,
+        "decision_quantile_upper_ms": {
+          "p50": 4,
+          "p95": 40,
+          "p99": 49
+        },
+        "decisions": 6784,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "legacy_advanced": {
+        "seat_rounds": 542,
+        "net_per_round": -2.809963099630996,
+        "seed_cluster_net_per_round": {
+          "mean": -2.809963099630996,
+          "ci95": [
+            -4.6764671688241375,
+            -0.9434590304378543
+          ],
+          "n": 12
+        },
+        "match_net": {
+          "mean": -31.729166666666668,
+          "ci95": [
+            -53.905057221649244,
+            -9.553276111684092
+          ],
+          "n": 12
+        },
+        "win_rate_ci": {
+          "mean": 0.2029520295202952,
+          "ci95": [
+            0.16346476953446076,
+            0.24243928950612964
+          ],
+          "n": 12
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.17343173431734318,
+          "ci95": [
+            0.13077684035711515,
+            0.21608662827757122
+          ],
+          "n": 12
+        },
+        "average_rank": 2.71875,
+        "first_rate": 0.16666666666666666,
+        "last_rate": 0.25,
+        "win_rate": 0.2029520295202952,
+        "self_draw_rate": 0.055350553505535055,
+        "ron_rate": 0.14760147601476015,
+        "deal_in_rate": 0.17343173431734318,
+        "win_net": {
+          "mean": 32.71818181818182,
+          "ci95": [
+            30.912665629325055,
+            34.52369800703858
+          ],
+          "n": 12
+        },
+        "deal_in_net_loss": {
+          "mean": 10.361702127659575,
+          "ci95": [
+            9.474392164816013,
+            11.249012090503136
+          ],
+          "n": 12
+        },
+        "win_turn": {
+          "mean": 10.10909090909091,
+          "ci95": [
+            9.225020279811458,
+            10.99316153837036
+          ],
+          "n": 12
+        },
+        "actions_per_round": {
+          "DISCARD": 9.448339483394834,
+          "PASS": 0.44095940959409596,
+          "CHI": 0.9298892988929889,
+          "PENG": 0.488929889298893,
+          "DECLARE_TING": 0.7453874538745388,
+          "HU": 0.2047970479704797,
+          "MING_GANG": 0.027675276752767528,
+          "BU_GANG": 0.027675276752767528,
+          "SHELVE_GOLD": 0.07380073800738007,
+          "AN_GANG": 0.01107011070110701
+        },
+        "orphan_entry_rate": 0.0,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": null,
+        "decision_mean_ms": 5.265845792262005,
+        "decision_max_ms": 64.26147600001286,
+        "decision_quantile_upper_ms": {
+          "p50": 3,
+          "p95": 35,
+          "p99": 48
+        },
+        "decisions": 6720,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "no_match": {
+        "seat_rounds": 542,
+        "net_per_round": 5.405904059040591,
+        "seed_cluster_net_per_round": {
+          "mean": 5.405904059040591,
+          "ci95": [
+            3.73915064836857,
+            7.0726574697126114
+          ],
+          "n": 12
+        },
+        "match_net": {
+          "mean": 61.041666666666664,
+          "ci95": [
+            40.108785078943086,
+            81.97454825439024
+          ],
+          "n": 12
+        },
+        "win_rate_ci": {
+          "mean": 0.3284132841328413,
+          "ci95": [
+            0.293808911130734,
+            0.36301765713494866
+          ],
+          "n": 12
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.13099630996309963,
+          "ci95": [
+            0.09984356383293833,
+            0.16214905609326094
+          ],
+          "n": 12
+        },
+        "average_rank": 1.75,
+        "first_rate": 0.5,
+        "last_rate": 0.041666666666666664,
+        "win_rate": 0.3284132841328413,
+        "self_draw_rate": 0.09778597785977859,
+        "ron_rate": 0.23062730627306274,
+        "deal_in_rate": 0.13099630996309963,
+        "win_net": {
+          "mean": 39.47191011235955,
+          "ci95": [
+            37.2011910748737,
+            41.742629149845406
+          ],
+          "n": 12
+        },
+        "deal_in_net_loss": {
+          "mean": 12.084507042253522,
+          "ci95": [
+            11.444782673731263,
+            12.724231410775781
+          ],
+          "n": 12
+        },
+        "win_turn": {
+          "mean": 11.4438202247191,
+          "ci95": [
+            10.835027287812524,
+            12.052613161625677
+          ],
+          "n": 12
+        },
+        "actions_per_round": {
+          "DISCARD": 9.472324723247233,
+          "CHI": 0.5904059040590406,
+          "DECLARE_TING": 0.6402214022140221,
+          "PASS": 0.45387453874538747,
+          "PENG": 0.6033210332103321,
+          "SHELVE_GOLD": 0.4446494464944649,
+          "HU": 0.33579335793357934,
+          "AN_GANG": 0.016605166051660517,
+          "MING_GANG": 0.042435424354243544,
+          "BU_GANG": 0.03136531365313653,
+          "PICK_ORPHAN": 0.0036900369003690036
+        },
+        "orphan_entry_rate": 0.0018450184501845018,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": 0.0,
+        "decision_mean_ms": 7.264515906541841,
+        "decision_max_ms": 61.94383700000117,
+        "decision_quantile_upper_ms": {
+          "p50": 4,
+          "p95": 40,
+          "p99": 49
+        },
+        "decisions": 6848,
+        "over_200ms": 0,
+        "over_2s": 0
+      },
+      "normal": {
+        "seat_rounds": 542,
+        "net_per_round": -6.715867158671586,
+        "seed_cluster_net_per_round": {
+          "mean": -6.715867158671586,
+          "ci95": [
+            -8.069071745415322,
+            -5.362662571927851
+          ],
+          "n": 12
+        },
+        "match_net": {
+          "mean": -75.83333333333333,
+          "ci95": [
+            -91.61155160147665,
+            -60.05511506519001
+          ],
+          "n": 12
+        },
+        "win_rate_ci": {
+          "mean": 0.11992619926199262,
+          "ci95": [
+            0.0987837188236812,
+            0.14106867970030404
+          ],
+          "n": 12
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.26752767527675275,
+          "ci95": [
+            0.23839814516746466,
+            0.29665720538604085
+          ],
+          "n": 12
+        },
+        "average_rank": 3.5208333333333335,
+        "first_rate": 0.020833333333333332,
+        "last_rate": 0.6458333333333334,
+        "win_rate": 0.11992619926199262,
+        "self_draw_rate": 0.02952029520295203,
+        "ron_rate": 0.09040590405904059,
+        "deal_in_rate": 0.26752767527675275,
+        "win_net": {
+          "mean": 33.36923076923077,
+          "ci95": [
+            30.10145722948227,
+            36.637004308979265
+          ],
+          "n": 12
+        },
+        "deal_in_net_loss": {
+          "mean": 12.862068965517242,
+          "ci95": [
+            11.791903430690619,
+            13.932234500343865
+          ],
+          "n": 12
+        },
+        "win_turn": {
+          "mean": 11.523076923076923,
+          "ci95": [
+            10.832252717593727,
+            12.213901128560119
+          ],
+          "n": 12
+        },
+        "actions_per_round": {
+          "DISCARD": 9.928044280442805,
+          "PASS": 0.9280442804428044,
+          "CHI": 0.32656826568265684,
+          "DECLARE_TING": 0.4944649446494465,
+          "HU": 0.12177121771217712,
+          "SHELVE_GOLD": 0.06088560885608856,
+          "PENG": 0.2896678966789668,
+          "MING_GANG": 0.03690036900369004,
+          "AN_GANG": 0.012915129151291513,
+          "BU_GANG": 0.00922509225092251
+        },
+        "orphan_entry_rate": 0.0,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": null,
+        "decision_mean_ms": 0.39261648239374514,
+        "decision_max_ms": 40.34894999995231,
+        "decision_quantile_upper_ms": {
+          "p50": 1,
+          "p95": 1,
+          "p99": 5
+        },
+        "decisions": 6617,
+        "over_200ms": 0,
+        "over_2s": 0
+      }
+    },
+    "cpu_seconds": 98.7628763320001,
+    "paired_seed_rate_differences": {
+      "legacy_advanced": {
+        "mean": 6.740268101417014,
+        "ci95": [
+          4.478848221354806,
+          9.001687981479222
+        ],
+        "n": 12
+      },
+      "no_match": {
+        "mean": -1.1466063671618003,
+        "ci95": [
+          -3.1525428176366743,
+          0.8593300833130737
+        ],
+        "n": 12
+      },
+      "normal": {
+        "mean": 10.827856520302529,
+        "ci95": [
+          8.912526746026764,
+          12.743186294578294
+        ],
+        "n": 12
+      }
+    }
+  },
+  "normal": {
+    "options": {
+      "strategies": [
+        "advanced",
+        "normal",
+        "normal",
+        "normal"
+      ],
+      "configs": {
+        "v1": {
+          "structural_dp": false
+        },
+        "no_defense": {
+          "defense": 0
+        },
+        "no_efficiency": {
+          "efficiency": 0
+        },
+        "no_gold": {
+          "gold_gate": 0
+        },
+        "no_match": {
+          "match_strategy": 0
+        },
+        "search128": {
+          "search_nodes": 128
+        },
+        "search512": {
+          "search_nodes": 512
+        },
+        "cautious": {
+          "defense": 2
+        },
+        "attack": {
+          "defense": 0.5
+        }
+      },
+      "base": 1,
+      "rotations": 0,
+      "hands": 1,
+      "max_hands": 1000,
+      "strict": false,
+      "trace": false
+    },
+    "seed_start": 100000,
+    "independent_seeds": 1000,
+    "rounds": 4000,
+    "matches": 4000,
+    "elapsed_seconds": 246.4367517149999,
+    "summary": {
+      "advanced": {
+        "seat_rounds": 4000,
+        "net_per_round": 6.96075,
+        "seed_cluster_net_per_round": {
+          "mean": 6.96075,
+          "ci95": [
+            6.6060989113653115,
+            7.3154010886346885
+          ],
+          "n": 1000
+        },
+        "match_net": {
+          "mean": 6.96075,
+          "ci95": [
+            6.6060989113653115,
+            7.3154010886346885
+          ],
+          "n": 1000
+        },
+        "win_rate_ci": {
+          "mean": 0.5345,
+          "ci95": [
+            0.519255376877924,
+            0.549744623122076
+          ],
+          "n": 1000
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.08625,
+          "ci95": [
+            0.07756317904188428,
+            0.0949368209581157
+          ],
+          "n": 1000
+        },
+        "average_rank": 1.8755,
+        "first_rate": 0.5503333333333333,
+        "last_rate": 0.13720833333333304,
+        "win_rate": 0.5345,
+        "self_draw_rate": 0.14325,
+        "ron_rate": 0.39125,
+        "deal_in_rate": 0.08625,
+        "win_net": {
+          "mean": 15.77221702525725,
+          "ci95": [
+            15.469243807361194,
+            16.07519024315331
+          ],
+          "n": 1000
+        },
+        "deal_in_net_loss": {
+          "mean": 5.194202898550724,
+          "ci95": [
+            4.8407041608603105,
+            5.547701636241138
+          ],
+          "n": 1000
+        },
+        "win_turn": {
+          "mean": 11.54022450888681,
+          "ci95": [
+            11.376626958237479,
+            11.703822059536142
+          ],
+          "n": 1000
+        },
+        "actions_per_round": {
+          "DISCARD": 9.84725,
+          "MING_GANG": 0.04575,
+          "SHELVE_GOLD": 0.5105,
+          "CHI": 0.9885,
+          "DECLARE_TING": 0.77625,
+          "HU": 0.53775,
+          "PENG": 0.56925,
+          "PASS": 0.6355,
+          "BU_GANG": 0.02825,
+          "PICK_ORPHAN": 0.01225,
+          "AN_GANG": 0.01425
+        },
+        "orphan_entry_rate": 0.00575,
+        "orphan_win_rate": 0.002,
+        "orphan_success_per_entry": 0.34782608695652173,
+        "decision_mean_ms": 5.993181531989928,
+        "decision_max_ms": 229.70061000000896,
+        "decision_quantile_upper_ms": {
+          "p50": 4,
+          "p95": 37,
+          "p99": 48
+        },
+        "decisions": 55862,
+        "over_200ms": 4,
+        "over_2s": 0
+      },
+      "normal": {
+        "seat_rounds": 12000,
+        "net_per_round": -2.32025,
+        "seed_cluster_net_per_round": {
+          "mean": -2.32025,
+          "ci95": [
+            -2.4384670295448965,
+            -2.202032970455104
+          ],
+          "n": 1000
+        },
+        "match_net": {
+          "mean": -2.32025,
+          "ci95": [
+            -2.4384670295448965,
+            -2.202032970455104
+          ],
+          "n": 1000
+        },
+        "win_rate_ci": {
+          "mean": 0.13208333333333333,
+          "ci95": [
+            0.1267309599386128,
+            0.13743570672805386
+          ],
+          "n": 1000
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.19991666666666666,
+          "ci95": [
+            0.19458673219017017,
+            0.20524660114316315
+          ],
+          "n": 1000
+        },
+        "average_rank": 2.7081666666666666,
+        "first_rate": 0.14988888888888888,
+        "last_rate": 0.2875972222222267,
+        "win_rate": 0.13208333333333333,
+        "self_draw_rate": 0.03383333333333333,
+        "ron_rate": 0.09825,
+        "deal_in_rate": 0.19991666666666666,
+        "win_net": {
+          "mean": 11.620189274447949,
+          "ci95": [
+            11.20907119123974,
+            12.031307357656157
+          ],
+          "n": 1000
+        },
+        "deal_in_net_loss": {
+          "mean": 6.372655273030429,
+          "ci95": [
+            6.223558623212488,
+            6.52175192284837
+          ],
+          "n": 1000
+        },
+        "win_turn": {
+          "mean": 11.293375394321767,
+          "ci95": [
+            11.079714688279068,
+            11.507036100364466
+          ],
+          "n": 1000
+        },
+        "actions_per_round": {
+          "DISCARD": 10.522666666666666,
+          "PASS": 1.1511666666666667,
+          "PENG": 0.2916666666666667,
+          "CHI": 0.486,
+          "DECLARE_TING": 0.55125,
+          "MING_GANG": 0.03933333333333333,
+          "HU": 0.13416666666666666,
+          "AN_GANG": 0.013833333333333333,
+          "SHELVE_GOLD": 0.06575,
+          "BU_GANG": 0.016
+        },
+        "orphan_entry_rate": 0.0,
+        "orphan_win_rate": 0.0003333333333333333,
+        "orphan_success_per_entry": null,
+        "decision_mean_ms": 0.3434488668041892,
+        "decision_max_ms": 46.92905799993241,
+        "decision_quantile_upper_ms": {
+          "p50": 1,
+          "p95": 1,
+          "p99": 5
+        },
+        "decisions": 159262,
+        "over_200ms": 0,
+        "over_2s": 0
+      }
+    },
+    "cpu_seconds": 394.91007682400004,
+    "paired_seed_rate_differences": {
+      "normal": {
+        "mean": 9.281,
+        "ci95": [
+          8.808131881820415,
+          9.753868118179586
+        ],
+        "n": 1000
+      }
+    }
+  },
+  "performance": {
+    "schema": 1,
+    "options": {
+      "strategies": [
+        "advanced",
+        "advanced",
+        "advanced",
+        "advanced"
+      ],
+      "matches": 10,
+      "seed": 820000,
+      "hands": 1,
+      "rotations": 0,
+      "max_hands": 1000,
+      "base": 1,
+      "workers": 1,
+      "configs": {},
+      "trace": false,
+      "strict": false,
+      "memory": false,
+      "show": false,
+      "replay_hand": null,
+      "replay_seat": null
+    },
+    "elapsed_seconds": 7.592890367999999,
+    "rounds": 40,
+    "summary": {
+      "advanced": {
+        "seat_rounds": 160,
+        "net_per_round": 0.0,
+        "seed_cluster_net_per_round": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 10
+        },
+        "match_net": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 10
+        },
+        "win_rate_ci": {
+          "mean": 0.25,
+          "ci95": [
+            0.25,
+            0.25
+          ],
+          "n": 10
+        },
+        "deal_in_rate_ci": {
+          "mean": 0.2,
+          "ci95": [
+            0.13466666666666666,
+            0.26533333333333337
+          ],
+          "n": 10
+        },
+        "average_rank": 2.5,
+        "first_rate": 0.25,
+        "last_rate": 0.2500000000000001,
+        "win_rate": 0.25,
+        "self_draw_rate": 0.05,
+        "ron_rate": 0.2,
+        "deal_in_rate": 0.2,
+        "win_net": {
+          "mean": 19.9,
+          "ci95": [
+            15.006973851603805,
+            24.793026148396194
+          ],
+          "n": 10
+        },
+        "deal_in_net_loss": {
+          "mean": 7.75,
+          "ci95": [
+            5.826060898399675,
+            9.673939101600325
+          ],
+          "n": 10
+        },
+        "win_turn": {
+          "mean": 11.7,
+          "ci95": [
+            9.325423172202862,
+            14.074576827797136
+          ],
+          "n": 10
+        },
+        "actions_per_round": {
+          "SHELVE_GOLD": 0.5,
+          "DISCARD": 9.325,
+          "PENG": 0.65,
+          "CHI": 0.7,
+          "DECLARE_TING": 0.6,
+          "HU": 0.275,
+          "PASS": 0.45,
+          "MING_GANG": 0.075,
+          "BU_GANG": 0.05
+        },
+        "orphan_entry_rate": 0.0,
+        "orphan_win_rate": 0.0,
+        "orphan_success_per_entry": null,
+        "decision_mean_ms": 2.21009683217834,
+        "decision_max_ms": 65.76823700000034,
+        "decision_quantile_upper_ms": {
+          "p50": 1,
+          "p95": 9,
+          "p99": 41
+        },
+        "decisions": 2020,
+        "over_200ms": 0,
+        "over_2s": 0
+      }
+    },
+    "matches": 40,
+    "independent_seeds": 10,
+    "seed_start": 820000,
+    "cpu_seconds": 4.321912628000002,
+    "paired_seed_rate_differences": {}
+  }
+}

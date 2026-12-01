@@ -12,11 +12,14 @@ def decide(ticket):
 
 
 class AutoRunner:
-    def __init__(self, table, lock, publish=None, delay=0.24, can_run=None):
+    def __init__(self, table, lock, publish=None, delay=0.24, can_run=None, decision_timeout=2.0):
         self.table = table
         self.lock = lock
         self.publish = publish
         self.delay = delay
+        if not 0 < decision_timeout <= 2:
+            raise ValueError("decision timeout must be in (0, 2] seconds")
+        self.decision_timeout = decision_timeout
         self.task = None
         self.can_run = can_run or (lambda: True)
 
@@ -39,7 +42,7 @@ class AutoRunner:
                 decision = None
                 if ting is None:
                     try:
-                        decision = await asyncio.wait_for(asyncio.to_thread(decide, ticket), timeout=2.0)
+                        decision = await asyncio.wait_for(asyncio.to_thread(decide, ticket), timeout=self.decision_timeout)
                     except Exception as exc:
                         # Never include policy inputs in logs. A timed-out worker cannot apply moves.
                         LOG.warning("Mahjong policy fallback: %s", type(exc).__name__)

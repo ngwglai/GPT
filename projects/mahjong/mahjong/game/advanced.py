@@ -68,6 +68,7 @@ class StrategicAI:
         shape_distance = distance if cfg.structural_dp else _distance
         own = view['players'][seat]
         hand = {t['id']: t['type'] for t in own['concealed_tiles']}
+        fixed = Counter(own['picked_orphans'])
         cards = Counter((*hand.values(), *own['picked_orphans']))
         gold = view['gold_tile_type']
         unseen = visible_remaining(view, seat)
@@ -185,12 +186,12 @@ class StrategicAI:
                     if not unseen[draw] or c[2][draw] == 4 or nodes >= limit:
                         continue
                     after = list(c[2]); after[draw] += 1
-                    frontier = sum(count > 0 and tile != gold for tile, count in enumerate(after))
+                    frontier = sum(count > fixed[tile] and tile != gold for tile, count in enumerate(after))
                     if nodes + frontier > limit:
                         break
                     best = c[0]
                     for discard, count in enumerate(after):
-                        if count and discard != gold:
+                        if count > fixed[discard] and discard != gold:
                             child = after.copy(); child[discard] -= 1
                             dd = shape_distance(tuple(child), c[3], gold, c[4], quad_pairs)
                             best = max(best, c[0] + (c[7] - dd) * 2.8)
