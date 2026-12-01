@@ -880,3 +880,16 @@ class LanTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FinishedRoomDeadlineTests(unittest.TestCase):
+    def test_exact_deadline_across_float_precision_boundary(self):
+        import math
+        from lan_server import Room
+        room = Room('ABC123')
+        self.assertFalse(room.finished_expired(10000))
+        room.finished_at = math.nextafter(8000.0, math.inf)
+        deadline = room.finished_at + FINISHED_ROOM_TTL
+        self.assertFalse(room.finished_expired(math.nextafter(deadline, -math.inf)))
+        self.assertTrue(room.finished_expired(deadline))
+        self.assertTrue(room.finished_expired(math.nextafter(deadline, math.inf)))

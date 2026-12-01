@@ -141,7 +141,9 @@ class Room:
             self.finished_at = self.touched
 
     def finished_expired(self, now=None):
-        return self.finished_at is not None and (time.monotonic() if now is None else now) - self.finished_at >= FINISHED_ROOM_TTL
+        # Compare the deadline directly: subtracting large float timestamps can
+        # round an exact 600-second interval slightly below the TTL on Windows.
+        return self.finished_at is not None and (time.monotonic() if now is None else now) >= self.finished_at + FINISHED_ROOM_TTL
 
     def join(self, name):
         if self.match_progress()['match_finished']:
