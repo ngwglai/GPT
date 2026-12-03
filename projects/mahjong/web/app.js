@@ -447,7 +447,7 @@ function renderPlayer(seat) {
     playerZone("报听牌", "ting-row", renderTingTile(p)),
   ].join("");
   const hand = renderHand(seat,p) || `<span class="action-hint">${rolling ? "尚未发牌" : "暂无手牌"}</span>`;
-  const actions = renderActions(seat) + (window.LanGame?.nextRoundMarkup(seat) || "");
+  const actions = renderActions(seat) + (window.LanGame?.nextRoundMarkup?.(seat) || "");
   const prompt = legalForSeat(seat).length && !actions ? "请选择手牌" : "";
   const tools = table.match?.match_finished ? "" : orphanPickupControl(seat, p) + quickControl;
   const openDetails = [...el.querySelectorAll("details[open]")].map(details => details.className);
