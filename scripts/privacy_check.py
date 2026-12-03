@@ -19,11 +19,13 @@ TRAILER = re.compile(r"^(?:Co-authored-by|Signed-off-by|Reviewed-by|Acked-by|Tes
 PATH = re.compile(r"(?:[A-Za-z]:[\\/](?:Users|Documents and Settings)[\\/]([^\\/\s<>\"']+)|/(?:Users|home)/([^/\s<>\"']+))")
 SAMPLE_DOMAINS = {"example.com", "example.org", "example.net", "example.test", "example.invalid", "localhost.invalid"}
 GITHUB_SYSTEM_EMAIL = "noreply" + "@" + "github.com"
-# One-time exception for the exact GitHub-generated squash commit from PR #47.
-# The SHA, one-parent shape, owner author identity, web-flow committer identity,
-# and exact subject are all pinned; normal content/tree scanning still applies.
+# One-time exceptions for exact GitHub-generated squash commits from PRs #47 and #69.
+# Each SHA, one-parent shape, owner author identity, GitHub committer identity,
+# and exact subject are pinned; normal content/tree scanning still applies.
 LEGACY_GITHUB_SQUASH_SHA = "4c06195b0078034d33e41f76a2d5ee4f03a222cc"
 LEGACY_GITHUB_SQUASH_SUBJECT = "fix(RogueSurvivor): 按确认方案调整四地图三曲歌单 (#47)"
+PR69_GITHUB_SQUASH_SHA = "efca06ddda2761b6fca98fdab4660ba177593085"
+PR69_GITHUB_SQUASH_SUBJECT = "青雀麻将 v1.3.1：大厅重设计、比赛轮转与再战/退出 (#69)"
 # One immutable pre-existing regression-test blob contains a deliberately synthetic
 # non-system address. Keep that historical fixture readable without exempting
 # other addresses, paths, future edits, or explicit private-denylist matches.
@@ -88,15 +90,20 @@ def identity_ok(identity, email):
 
 
 def is_legacy_github_squash(sha, author, author_email, committer, committer_email, parents, message, expected_email):
-    """Recognize only the pinned GitHub squash commit from PR #47."""
+    """Recognize only the individually pinned GitHub squash commits."""
+    subjects = {
+        LEGACY_GITHUB_SQUASH_SHA: LEGACY_GITHUB_SQUASH_SUBJECT,
+        PR69_GITHUB_SQUASH_SHA: PR69_GITHUB_SQUASH_SUBJECT,
+    }
+    subject = subjects.get(sha)
     return (
-        sha == LEGACY_GITHUB_SQUASH_SHA
+        subject is not None
         and len(parents.split()) == 1
         and author == "ngwglai"
         and author_email == expected_email
         and committer == "GitHub"
         and committer_email == GITHUB_SYSTEM_EMAIL
-        and message.startswith(LEGACY_GITHUB_SQUASH_SUBJECT + "\n")
+        and message.startswith(subject + "\n")
     )
 
 
