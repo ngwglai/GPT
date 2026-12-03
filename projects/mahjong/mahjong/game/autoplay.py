@@ -2,7 +2,7 @@
 import asyncio
 import logging
 
-from .controllers import CONTROLLERS
+from .controllers import CONTROLLERS, Decision
 
 LOG = logging.getLogger(__name__)
 
@@ -12,11 +12,14 @@ def decide(ticket):
 
 
 class AutoRunner:
-    def __init__(self, table, lock, publish=None, delay=0.24, can_run=None):
+    def __init__(self, table, lock, publish=None, delay=0.24, can_run=None, decision_timeout=2.0):
         self.table = table
         self.lock = lock
         self.publish = publish
         self.delay = delay
+        if not 0 < decision_timeout <= 2:
+            raise ValueError("decision timeout must be in (0, 2] seconds")
+        self.decision_timeout = decision_timeout
         self.task = None
         self.can_run = can_run or (lambda: True)
 
@@ -31,12 +34,31 @@ class AutoRunner:
                     if not self.can_run():
                         return
                     ting = self.table.ting_ticket()
-                    ticket = self.table.ai_ticket() if ting is None else None
+                    ticket = None
+                    if ting is None:
+                        revision = self.table.engine.state.revision
+                        ticket = self.table.ai_ticket()
+                        # ai_ticket may reconcile an AI's pickup intent. That can
+                        # resolve a response window and advance the turn without
+                        # producing another AI action, so publish that mutation.
+                        if self.table.engine.state.revision != revision and self.publish:
+                            await self.publish()
                     if ting is None and ticket is None:
                         self.task = None
                         return
                 await asyncio.sleep(0.4 if ting is not None else self.delay)
-                decision = await asyncio.to_thread(decide, ticket) if ting is None else None
+                decision = None
+                if ting is None:
+                    try:
+                        decision = await asyncio.wait_for(asyncio.to_thread(decide, ticket), timeout=self.decision_timeout)
+                    except Exception as exc:
+                        # Never include policy inputs in logs. A timed-out worker cannot apply moves.
+                        LOG.warning("Mahjong policy fallback: %s", type(exc).__name__)
+                        actions = ticket.view['legal_actions']
+                        priority = {'HU': 0, 'ROLL_DICE': 1, 'DECLARE_TING': 2,
+                                    'SHELVE_GOLD': 3, 'PASS': 4, 'DISCARD': 5}
+                        action = min(actions, key=lambda a: priority.get(a['type'], 6))
+                        decision = Decision(action, '计算超时或失败，使用合法降级操作')
                 async with self.lock:
                     if not self.can_run():
                         return

@@ -1,0 +1,14 @@
+{
+  "advanced": {
+    "structural_dp": true,
+    "efficiency": 1.0,
+    "defense": 1.0,
+    "gold_gate": 1.0,
+    "match_strategy": 1.0,
+    "search_nodes": 0,
+    "orphan_margin": 0.0
+  },
+  "prototype": {"structural_dp": false},
+  "search128": {"search_nodes": 128},
+  "search512": {"search_nodes": 512}
+}

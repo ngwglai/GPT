@@ -49,6 +49,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Orphan pickup suite failed with exit code $LASTEXITCODE" }
           python -m unittest -v tests.test_gold tests.test_win
           if ($LASTEXITCODE -ne 0) { throw "Gold compatibility suite failed with exit code $LASTEXITCODE" }
+      - name: Headless arena and deterministic replay
+        run: |
+          python -m mahjong.game.arena --matches 1 --hands 2 --trace --strict --output work/ci-arena.json
+          python -m mahjong.game.arena --replay work/ci-arena.json
       - name: JavaScript syntax
         run: |
           node --check web/app.js
@@ -198,7 +202,7 @@ jobs:
           $embedded = Join-Path $project 'runtime/python.exe'
           Push-Location $project
           try {
-            & $embedded -m unittest -v tests.test_wall tests.test_gold tests.test_controllers
+            & $embedded -m unittest -v tests.test_wall tests.test_gold tests.test_controllers tests.test_advanced
             if ($LASTEXITCODE -ne 0) { throw 'Embedded runtime rules failed' }
             $server = Start-Process cmd.exe -ArgumentList @('/d','/c','call','start_web.bat') -PassThru -NoNewWindow
             try {
