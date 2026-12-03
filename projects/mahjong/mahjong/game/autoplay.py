@@ -34,7 +34,15 @@ class AutoRunner:
                     if not self.can_run():
                         return
                     ting = self.table.ting_ticket()
-                    ticket = self.table.ai_ticket() if ting is None else None
+                    ticket = None
+                    if ting is None:
+                        revision = self.table.engine.state.revision
+                        ticket = self.table.ai_ticket()
+                        # ai_ticket may reconcile an AI's pickup intent. That can
+                        # resolve a response window and advance the turn without
+                        # producing another AI action, so publish that mutation.
+                        if self.table.engine.state.revision != revision and self.publish:
+                            await self.publish()
                     if ting is None and ticket is None:
                         self.task = None
                         return
