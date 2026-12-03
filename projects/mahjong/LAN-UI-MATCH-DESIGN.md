@@ -1,0 +1,5 @@
+# LAN lobby and match rotation design
+
+Reference: generated 1536×1024 stacked lobby/room concept. Measured approximate outer boundaries (pixels): public list (254,90)–(1060,462), form (1070,90)–(1514,462); room rules (95,640)–(1439,699); seats (92,718)–(419,894), (444,718)–(763,894), (788,718)–(1108,894), (1133,718)–(1446,894); footer (92,917)–(1460,989). Desktop columns 16.5:52.5:29; seat gap 24–25 px at reference scale. CSS uses responsive widths, not a screenshot background. Existing tea room asset reused. Reference colors sampled: #faf0e0, #dce2cf, #114e3a. Mockup example values are not game rules.
+
+Room rotation_limit is integer 0–99, 0 unlimited (legacy default); every four dealer changes ends one rotation; repeated dealer does not count. Final hand is included in progress and cumulative score without advancing the engine. East always starts, even with a host seated elsewhere. Final room cannot start another hand. Ready button belongs to the viewer's decision-row. Existing offline/debug mode unchanged.

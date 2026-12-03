@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 from aiohttp import ClientConnectionError, ClientSession, web
 
-from lan_server import create_app, ROOMS, LOCAL, NETWORK
+from lan_server import create_app, ROOMS, LOCAL, NETWORK, prune_rooms, FINISHED_ROOM_TTL
 from network_admin import GameListener, create_admin_app
 from mahjong import Seat
 from mahjong.core.player import MeldType
@@ -58,8 +58,8 @@ class LanTests(unittest.IsolatedAsyncioTestCase):
         await ws.send_json({'type': 'authenticate', 'session_token': credential['session_token']})
         return ws
 
-    async def setup_room(self, start=True, base_score=1):
-        first = await self.post('/api/rooms', {'nickname': '玩家东', 'base_score': base_score})
+    async def setup_room(self, start=True, base_score=1, rotation_limit=0):
+        first = await self.post('/api/rooms', {'nickname': '玩家东', 'base_score': base_score, 'rotation_limit': rotation_limit})
         self.code = first['room_code']
         self.room = self.app[ROOMS][self.code]
         self.credentials = [first]
@@ -183,6 +183,130 @@ class LanTests(unittest.IsolatedAsyncioTestCase):
         for v in self.views.values():
             self.assertEqual(v['player_view']['match']['scoring']['totals'], expected)
             self.assertEqual(v['player_view']['match']['scoring']['base_score'], 5)
+
+    async def test_rotation_limit_validation_and_east_first(self):
+        for limit in (-1, 100, True, '2', None, 1.5):
+            await self.post('/api/rooms', {'nickname':'玩家','rotation_limit':limit}, 400)
+        c = await self.post('/api/rooms', {'nickname':'房主','rotation_limit':1})
+        ws = await self.open_socket(c)
+        await self.read(ws)
+        await ws.send_json({'type':'choose_seat','seat':2})
+        await self.read(ws, lambda m: m.get('type') == 'state' and m['you']['seat'] == 2)
+        await ws.send_json({'type':'start_ai'})
+        v = await self.read(ws, lambda m: m.get('type') == 'state' and m['player_view'] is not None)
+        self.assertEqual(v['player_view']['dealer'], 0)
+        self.assertEqual(v['room']['rotation_limit'], 1)
+        self.assertEqual(v['player_view']['match']['dealer_changes'], 0)
+
+    async def test_rotation_progress_and_final_ready_block(self):
+        from tests.test_gold import WAIT
+        await self.setup_room(rotation_limit=1)
+        # A dealer win repeats, so five hands with four changes end the match.
+        for dealer, winner, changes in [
+            (E, E, 0), (E, S, 1), (S, W, 2), (W, N, 3), (N, E, 4)
+        ]:
+            self.assertEqual(self.room.table.dealer, dealer)
+            source = N if winner != N else E
+            await self.fixture({winner: PlayerFixture(WAIT, declared=True)},
+                               dealer=dealer, gold=33, discard=(source,31))
+            await self.act(int(winner), 'HU')
+            for v in self.views.values():
+                self.assertEqual(v['player_view']['match']['dealer_changes'], changes)
+                self.assertEqual(v['room']['match_finished'], changes == 4)
+                self.assertEqual(v['controls']['can_next_round'], changes < 4)
+            old = self.views[0]['player_view']
+            if changes < 4:
+                await self.ready_all(old)
+                self.assertEqual(self.room.match_progress()['dealer_changes'], changes)
+            else:
+                self.assertEqual(old['match']['round_no'], 5)
+                self.assertEqual(old['match']['scoring']['status'], 'READY')
+                self.assertEqual(sum(map(float, old['match']['scoring']['totals'].values())), 0)
+                await self.reject(0, {'type':'ready_next_round','round_id':old['round_id'],'enabled':True})
+                self.assertEqual(self.room.table.round_no, 5)
+        match_id = old['match']['match_id']
+        async with self.http.get(self.url + '/api/rooms') as res:
+            self.assertNotIn(self.code, [r['code'] for r in (await res.json())['rooms']])
+        await self.post('/api/rooms/join', {'room_code':self.code,'nickname':'new'}, 400)
+        for seat in range(4):
+            await self.clients[seat].send_json({'type':'rematch','match_id':match_id,'enabled':True})
+            if seat < 3:
+                await self.all_states(lambda m: len(m['controls']['rematch_seats']) == seat + 1)
+        await self.all_states(lambda m: m['player_view']['match']['match_id'] != match_id)
+        for v in self.views.values():
+            match = v['player_view']['match']
+            self.assertEqual(match['round_no'], 1)
+            self.assertEqual(match['dealer_changes'], 0)
+            self.assertEqual(set(match['scoring']['totals'].values()), {'0'})
+            self.assertEqual(v['player_view']['dealer'], 0)
+            self.assertEqual(v['room']['code'], self.code)
+        await self.reject(0, {'type':'rematch','match_id':match_id,'enabled':True})
+
+    async def finish_rotation(self):
+        from tests.test_gold import WAIT
+        await self.setup_room(rotation_limit=1)
+        for dealer, winner in [(E,S),(S,W),(W,N),(N,E)]:
+            await self.fixture({winner: PlayerFixture(WAIT, declared=True)}, dealer=dealer,
+                               gold=33, discard=(dealer,31))
+            await self.act(int(winner), 'HU')
+            old = self.views[0]['player_view']
+            if dealer != N:
+                await self.ready_all(old)
+        self.assertTrue(self.room.match_progress()['match_finished'])
+        return old['match']['match_id']
+
+    async def test_finished_leave_host_transfer_and_ai_rematch(self):
+        match_id = await self.finish_rotation()
+        await self.clients[0].send_json({'type':'return_lobby','match_id':match_id})
+        left = await self.read(self.clients[0], lambda m: m.get('type') == 'left')
+        self.assertFalse(left['resumable'])
+        remaining = await self.read(self.clients[1], lambda m: m.get('type') == 'state' and len(m['room']['members']) == 3)
+        self.assertTrue(remaining['controls']['can_manage'])
+        invalid = await self.open_socket(self.credentials[0])
+        error = await self.read(invalid, lambda m: m.get('type') == 'error')
+        self.assertTrue(error['invalid_session'])
+        await self.clients[1].send_json({'type':'rematch_fill','match_id':match_id})
+        await self.read(self.clients[1], lambda m: m.get('type') == 'state' and 0 in m['controls']['rematch_seats'])
+        for seat in (1,2,3):
+            await self.clients[seat].send_json({'type':'rematch','match_id':match_id,'enabled':True})
+        new = await self.read(self.clients[1], lambda m: m.get('type') == 'state' and m['room']['match_id'] != match_id)
+        self.assertEqual(new['player_view']['dealer'], 0)
+        self.assertEqual(new['room']['vacant_controls'].get('0'), 'easy')
+        self.assertEqual(new['player_view']['match']['round_no'], 1)
+
+    async def test_finished_all_leave_destroys_room(self):
+        match_id = await self.finish_rotation()
+        for ws in self.clients:
+            await ws.send_json({'type':'return_lobby','match_id':match_id})
+            self.assertFalse((await self.read(ws, lambda m: m.get('type') == 'left'))['resumable'])
+        # Acquire the lock to wait for the final release handler to complete.
+        async with self.room.lock:
+            self.assertNotIn(self.code, self.app[ROOMS])
+
+    async def test_finished_timeout_and_reconnect(self):
+        match_id = await self.finish_rotation()
+        await self.clients[2].close()
+        ws = await self.open_socket(self.credentials[2])
+        v = await self.read(ws)
+        self.assertEqual(v['room']['match_id'], match_id)
+        self.assertTrue(v['controls']['can_rematch'])
+        ended_at = self.room.finished_at
+        await prune_rooms(self.app, now=ended_at + FINISHED_ROOM_TTL - 1)
+        self.assertIn(self.code, self.app[ROOMS])
+        await prune_rooms(self.app, now=ended_at + FINISHED_ROOM_TTL)
+        self.assertNotIn(self.code, self.app[ROOMS])
+        self.assertFalse(self.room.members)
+
+    async def test_finished_reopen_waiting_room(self):
+        match_id = await self.finish_rotation()
+        await self.clients[3].send_json({'type':'return_lobby','match_id':match_id})
+        await self.read(self.clients[3], lambda m: m.get('type') == 'left')
+        await self.read(self.clients[0], lambda m: m.get('type') == 'state' and len(m['room']['members']) == 3)
+        await self.clients[0].send_json({'type':'reopen_room','match_id':match_id})
+        waiting = await self.read(self.clients[0], lambda m: m.get('type') == 'state' and not m['room']['started'])
+        self.assertIsNone(waiting['player_view'])
+        self.assertEqual(waiting['you']['seat'], 0)
+        await self.post('/api/rooms/join', {'room_code':self.code,'nickname':'new'})
 
     async def test_invalid_base_scores_at_http_boundary(self):
         for base in (0, 2, True, '5', None):
