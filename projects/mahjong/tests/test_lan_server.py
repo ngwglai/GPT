@@ -719,6 +719,31 @@ class LanTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(view['wall_view']['tiles_present'], before['player_view']['wall_view']['tiles_present'] - 1)
         self.assert_private()
 
+    async def test_advanced_ai_orphan_pickup_transition_is_published(self):
+        await self.setup_room()
+        await self.fixture({W: PlayerFixture([3], orphan_pickup_enabled=True)}, gold=4, discard=(E, 0))
+        before = self.views[0]
+        self.assertEqual(before['player_view']['phase'], 'WAITING_FOR_RESPONSES')
+
+        # The advanced controller declines its only pickup response. The
+        # response window closes and the next (human) seat receives a draw,
+        # leaving no AI ticket for AutoRunner to apply.
+        with patch('mahjong.game.advanced.wants_orphans', return_value=False):
+            await self.clients[2].send_json({
+                'type': 'control', 'round_id': 'debug', 'mode': 'advanced'
+            })
+            await self.all_states(lambda m: m['player_view']['revision'] == before['player_view']['revision'] + 1)
+
+        for state in self.views.values():
+            view = state['player_view']
+            self.assertEqual((view['phase'], view['current_player'], view['revision']),
+                             ('TURN_ACTION', int(S), before['player_view']['revision'] + 1))
+            self.assertEqual(view['players']['2']['controller'], 'advanced')
+            self.assertEqual(view['players']['2']['picked_orphans'], [])
+            self.assertEqual(view['wall_view']['tiles_present'],
+                             before['player_view']['wall_view']['tiles_present'] - 1)
+        self.assert_private()
+
     async def test_local_orphan_pickup_http_input_and_round_reset(self):
         async with self.http.get(self.url + '/api/table') as response:
             before = (await response.json())['table']
