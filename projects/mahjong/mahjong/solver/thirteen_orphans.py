@@ -1,6 +1,9 @@
+from functools import lru_cache
+
 ORPHANS = frozenset((0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33))
 
 
+@lru_cache(maxsize=60_000)
 def check_thirteen_orphans(counts: tuple[int, ...], wildcards: int) -> bool:
     if sum(counts) + wildcards != 14:
         return False

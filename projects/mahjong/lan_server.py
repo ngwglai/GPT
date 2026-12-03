@@ -141,7 +141,9 @@ class Room:
             self.finished_at = self.touched
 
     def finished_expired(self, now=None):
-        return self.finished_at is not None and (time.monotonic() if now is None else now) - self.finished_at >= FINISHED_ROOM_TTL
+        # Compare the deadline directly: subtracting large float timestamps can
+        # round an exact 600-second interval slightly below the TTL on Windows.
+        return self.finished_at is not None and (time.monotonic() if now is None else now) >= self.finished_at + FINISHED_ROOM_TTL
 
     def join(self, name):
         if self.match_progress()['match_finished']:
@@ -255,6 +257,7 @@ class Room:
         if reopen:
             return
         self.table = LocalTable(dealer=Seat.EAST, base_score=self.base_score)
+        self.table.rotation_limit = self.rotation_limit
         occupied = {p.seat for p in self.members.values()}
         for seat in Seat:
             if int(seat) not in occupied:
@@ -384,6 +387,7 @@ class Room:
             if not self.view(member)['controls'][control]:
                 raise ClientError('需要玩家在线并入座，由房主开始。')
             self.table = LocalTable(dealer=Seat.EAST, base_score=self.base_score)
+            self.table.rotation_limit = self.rotation_limit
             occupied = {p.seat for p in self.members.values()}
             for seat in Seat:
                 if int(seat) not in occupied:

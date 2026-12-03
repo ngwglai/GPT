@@ -8,6 +8,7 @@ from ..solver.standard import check_standard
 from ..solver.seven_pairs import check_seven_pairs
 from ..solver.thirteen_orphans import check_thirteen_orphans
 from .meld import valid_meld
+from ..solver.distance import distance
 
 
 @dataclass(frozen=True)
@@ -82,6 +83,12 @@ class WinSolver:
         if len({t.instance_id for t in physical}) != len(physical):
             return set()
         types = [t.type_id for t in concealed_tiles]
+        if type(gold_tile_type) is not int or not 0 <= gold_tile_type < 34:
+            raise ValueError("gold tile type must be 0..33")
+        if not self.extra_validators:
+            counts = tuple(types.count(t) for t in range(34))
+            if distance(counts, len(melds), gold_tile_type, thirteen_orphans_only, self.quad_as_two_pairs) > 0:
+                return set()
         if thirteen_orphans_only:
             return {t for t in range(34)
                     if self.check_types(types + [t], melds, gold_tile_type, thirteen_orphans_only=True)}
