@@ -1,3 +1,4 @@
+import { expectPreparedTrack } from "./preparedMusic";
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 const { version } = JSON.parse(
@@ -24,9 +25,9 @@ async function readRun(page: Page): Promise<Run> {
       }),
   );
 }
-async function load(page: Page, s: Run, startsPaused = false) {
+async function load(page: Page, s: Run, startsPaused = false, url = "/") {
   validateRun(s);
-  await page.goto("/");
+  await page.goto(url);
   await page.getByRole("button", { name: "开启远征" }).waitFor();
   await page.evaluate(
     (s) =>
@@ -175,7 +176,9 @@ for (const viewport of [
     await context.close();
   });
 }
-test("十二首真实本地MP3均可解码播放，首页不预载整套音乐", async ({ page }) => {
+test("十二首真实本地MP3均可解码播放，首页不抢下载整套曲目", async ({
+  page,
+}) => {
   const requested = new Set<string>();
   page.on("request", (r) => {
     if (/battle-\d+\.mp3/.test(r.url())) requested.add(r.url());
@@ -211,7 +214,7 @@ test("十二首真实本地MP3均可解码播放，首页不预载整套音乐",
   expect(decoded).toHaveLength(12);
   for (const track of decoded) expect(track.duration).toBeGreaterThan(140);
 });
-test("仅按需加载当前地图音乐，加载失败跳过且可在抽卡时继续轮播", async ({
+test("仅播放当前地图音乐，加载失败跳过且可在抽卡时继续轮播", async ({
   page,
 }) => {
   const requested = new Set<number>();
@@ -227,38 +230,47 @@ test("仅按需加载当前地图音乐，加载失败跳过且可在抽卡时�
       return a;
     };
   });
-  await page.route("**/audio/battle-11.mp3", (r) => r.abort());
-  await page.goto("/");
-  await page.getByRole("button", { name: "开启远征" }).click();
-  await page.locator('[data-action="launch"]').click();
-  await expect
-    .poll(() => page.evaluate(() => (window as any).battleAudio?.src || ""))
-    .toContain("battle-10.mp3");
-  await expect
-    .poll(() =>
-      page.evaluate(() => (window as any).battleAudio?.currentTime || 0),
-    )
-    .toBeGreaterThan(0.1);
-  expect([...requested].sort((a, b) => a - b)).toEqual([10, 11]);
-  const saved = await save(page);
-  saved.phase = "upgrade";
-  saved.choices = ["power", "critical", "stride"];
-  saved.deck!.active = "positive";
-  await page.reload();
-  await load(page, saved);
-  await expect(page.locator('[data-action="upgrade-power"]')).toBeVisible();
-  await expect
-    .poll(() =>
-      page.evaluate(() => (window as any).battleAudio?.currentTime || 0),
-    )
-    .toBeGreaterThan(0.1);
-  await page.evaluate(() =>
-    (window as any).battleAudio.dispatchEvent(new Event("ended")),
+  const { mediaFixture } = await import("./mediaFixture");
+  const origin = await mediaFixture((u) =>
+    u.pathname.endsWith("/battle-11.mp3") ? 503 : undefined,
   );
-  await expect
-    .poll(() => page.evaluate(() => (window as any).battleAudio.src))
-    .toContain(`battle-${MAP_PLAYLISTS.forest[2]}.mp3`);
-  await expect
-    .poll(() => page.evaluate(() => (window as any).battleAudio.paused))
-    .toBe(false);
+  try {
+    await page.goto(origin.base);
+    await page.getByRole("button", { name: "开启远征" }).click();
+    await page.locator('[data-action="launch"]').click();
+    await expectPreparedTrack(page, 10);
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as any).battleAudio?.currentTime || 0),
+      )
+      .toBeGreaterThan(0.1);
+    expect(
+      new Set(
+        origin.requests
+          .filter((r) => r.path.startsWith("audio/battle-"))
+          .map((r) => r.path),
+      ),
+    ).toEqual(new Set(["audio/battle-11.mp3", "audio/battle-10.mp3"]));
+    const saved = await save(page);
+    saved.phase = "upgrade";
+    saved.choices = ["power", "critical", "stride"];
+    saved.deck!.active = "positive";
+    await page.reload();
+    await load(page, saved, false, origin.base);
+    await expect(page.locator('[data-action="upgrade-power"]')).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as any).battleAudio?.currentTime || 0),
+      )
+      .toBeGreaterThan(0.1);
+    await page.evaluate(() =>
+      (window as any).battleAudio.dispatchEvent(new Event("ended")),
+    );
+    await expectPreparedTrack(page, MAP_PLAYLISTS.forest[2]);
+    await expect
+      .poll(() => page.evaluate(() => (window as any).battleAudio.paused))
+      .toBe(false);
+  } finally {
+    origin.close();
+  }
 });

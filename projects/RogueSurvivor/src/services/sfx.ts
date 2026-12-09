@@ -1,9 +1,51 @@
+import { fetchResource } from "./resourceUrl";
 import { SFX } from "../data/audio";
+
+export const SFX_DECODE_TIMEOUT_MS = 15_000;
+
+/** Decode short samples independently of a live output device. AudioBuffers can be shared across contexts. */
+export class SfxBank {
+  private buffers = new Map<string, Promise<AudioBuffer | undefined>>();
+  private decoded = new Map<string, AudioBuffer>();
+  constructor(private decoder: () => BaseAudioContext) {}
+  get(file: string) {
+    return this.decoded.get(file);
+  }
+  async load(file: string, attempt = 0) {
+    if (attempt || !this.buffers.has(file))
+      this.buffers.set(
+        file,
+        (async () => {
+          try {
+            const response = await fetchResource(
+              "audio/sfx/" + file + ".mp3",
+              attempt,
+            );
+            const bytes = await response.arrayBuffer();
+            const decoded = this.decoder().decodeAudioData(bytes);
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            const buffer = await Promise.race([
+              decoded,
+              new Promise<never>((_, reject) => {
+                timer = setTimeout(
+                  () => reject(new Error("音效解码超时")),
+                  SFX_DECODE_TIMEOUT_MS,
+                );
+              }),
+            ]).finally(() => clearTimeout(timer));
+            this.decoded.set(file, buffer);
+            return buffer;
+          } catch {
+            return;
+          }
+        })(),
+      );
+    return this.buffers.get(file)!;
+  }
+}
 
 /** One decoded buffer per file, bounded voices and coalesced per-kind requests. */
 export class SfxMixer {
-  private buffers = new Map<string, Promise<AudioBuffer | undefined>>();
-  private decoded = new Map<string, AudioBuffer>();
   private last = new Map<string, number>();
   private voices: {
     source: AudioBufferSourceNode;
@@ -13,7 +55,10 @@ export class SfxMixer {
   private master: GainNode;
   private volume = -1;
   readonly maxVoices = 12;
-  constructor(private ctx: AudioContext) {
+  constructor(
+    private ctx: AudioContext,
+    private bank = new SfxBank(() => ctx),
+  ) {
     this.master = ctx.createGain();
     this.master.connect(ctx.destination);
     this.setVolume(0);
@@ -24,27 +69,8 @@ export class SfxMixer {
     this.volume = next;
     this.master.gain.value = next;
   }
-  async load(file: string) {
-    if (!this.buffers.has(file))
-      this.buffers.set(
-        file,
-        (async () => {
-          try {
-            const response = await fetch(
-              `${import.meta.env.BASE_URL}audio/sfx/${file}.mp3`,
-            );
-            if (!response.ok) return;
-            const buffer = await this.ctx.decodeAudioData(
-              await response.arrayBuffer(),
-            );
-            this.decoded.set(file, buffer);
-            return buffer;
-          } catch {
-            return;
-          }
-        })(),
-      );
-    return this.buffers.get(file)!;
+  load(file: string, attempt = 0) {
+    return this.bank.load(file, attempt);
   }
   preload() {
     return Promise.all(
@@ -59,9 +85,8 @@ export class SfxMixer {
     if (!def || this.volume <= 0 || this.ctx.state !== "running") return false;
     const key = def.group || kind;
     if (now - (this.last.get(key) ?? -Infinity) < def.cooldown) return false;
-    const buffer = this.decoded.get(def.file);
+    const buffer = this.bank.get(def.file);
     if (!buffer) {
-      void this.load(def.file);
       return false;
     }
     if (this.voices.length >= this.maxVoices) {

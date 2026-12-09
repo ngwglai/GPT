@@ -1,0 +1,39 @@
+#startup {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, #203e3d, #0c1c24 75%);
+  color: #f6e8c2;
+  font:
+    1rem system-ui,
+    sans-serif;
+  text-align: center;
+  padding: 1rem;
+}
+#startup div {
+  width: min(24rem, 92vw);
+}
+#startup p {
+  overflow-wrap: anywhere;
+  min-height: 2.5em;
+}
+#startup progress {
+  width: 100%;
+  accent-color: #85e3bf;
+}
+#startup output {
+  display: block;
+  margin: 0.5em;
+}
+body:has(#startup) > :not(#startup):not(script) {
+  visibility: hidden;
+}
+
+offline-music { display:block; font-size:.8rem; opacity:.94; margin:.4rem 0; }
+offline-music summary { cursor:pointer; }
+offline-music p { max-width:43ch; margin:.3rem 0; line-height:1.4; }
+offline-music button { padding:.3em .6em; }
+
+offline-music small {display:block;margin:.3rem 0;max-width:45ch;overflow-wrap:anywhere}

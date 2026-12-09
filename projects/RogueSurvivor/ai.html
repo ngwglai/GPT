@@ -5,8 +5,12 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#102a27" />
     <title>AI 自动玩家实验室 · 星烬远征</title>
+  <link rel="stylesheet" href="/src/ui/startup.css" />
   </head>
   <body>
+    <section id="startup" aria-label="启动资源加载">
+      <div><h1>✦ 星烬远征</h1><p role="status">正在初始化远征资源…</p><progress aria-label="资源就绪进度"></progress><output></output><button hidden>重新加载</button></div>
+    </section>
     <div id="game"></div>
     <canvas
       id="debug-layer"
@@ -82,6 +86,7 @@
             快速模拟 30 秒
           </button>
         </form>
+        <offline-music></offline-music>
         <div class="sound-row">
           <label class="toggle"
             ><input id="sound" type="checkbox" checked /> 音乐与音效</label

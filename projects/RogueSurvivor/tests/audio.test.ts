@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { MAP_PLAYLISTS, MUSIC_GAINS } from "../src/data/audio";
+import { MAP_PLAYLISTS, MUSIC_GAINS, MUSIC_TRACKS } from "../src/data/audio";
 import { AudioEngine } from "../src/services/audio";
 class Track extends EventTarget {
   static current: Track;
@@ -59,6 +59,7 @@ test("broken playlist stops after one failure per forest track", () => {
     showStats: false,
   });
   a.unlock();
+  a.update(0, true);
   a.update(0, false);
   for (let i = 0; i < MAP_PLAYLISTS.forest.length; i++)
     Track.current.dispatchEvent(new Event("error"));
@@ -67,6 +68,72 @@ test("broken playlist stops after one failure per forest track", () => {
   expect(Track.current.src).toBe(src);
   expect(Track.current.paused).toBe(true);
 });
+test("menu selection and repeated frame ticks do not churn native media", async () => {
+  const history: string[] = [];
+  class Observed extends Track {
+    constructor(src: string) {
+      super(src);
+      history.push("create:" + src);
+      let position = 21,
+        gain = 1;
+      Object.defineProperties(this, {
+        currentTime: {
+          get: () => position,
+          set: (t: number) => {
+            position = t;
+            history.push("seek");
+          },
+        },
+        volume: {
+          get: () => gain,
+          set: (v: number) => {
+            gain = v;
+            history.push("volume");
+          },
+        },
+      });
+    }
+    override pause() {
+      super.pause();
+      history.push("pause");
+    }
+  }
+  vi.stubGlobal("Audio", Observed);
+  const engine = new AudioEngine({
+    music: 0.65,
+    sfx: 0.5,
+    quality: "high",
+    shake: false,
+    showStats: false,
+  });
+  engine.unlock();
+  for (let i = 0; i < 60; i++) engine.update(1 / 60, "stopped");
+  engine.setMap("cavern", true);
+  expect(history).toEqual([]);
+  for (let i = 0; i < 60; i++) engine.update(1 / 60, "playing");
+  expect(history).toEqual([
+    expect.stringContaining(`battle-${MAP_PLAYLISTS.cavern[0]}.mp3`),
+    "volume",
+  ]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  history.length = 0;
+  for (let i = 0; i < 60; i++) engine.update(1 / 60, "playing", 0.35);
+  for (let i = 0; i < 60; i++) engine.update(1 / 60, "paused", 0.35);
+  for (let i = 0; i < 60; i++) engine.update(1 / 60, "stopped", 0.35);
+  expect(history).toEqual(["volume", "pause", "seek"]);
+});
+
+test("music is not a prerequisite to play", () => {
+  const engine = new AudioEngine({
+    music: 0.5,
+    sfx: 0.5,
+    quality: "low",
+    shake: false,
+    showStats: false,
+  });
+  expect(engine.preparation().every((t) => t.group === "战斗音效")).toBe(true);
+});
+
 test("card modals retain progress, next song plays and only one media element exists", async () => {
   let count = 0;
   class Media extends Track {
@@ -141,7 +208,7 @@ test.each(["forest", "cavern", "garden", "eclipse"] as const)(
     a.update(0, "playing");
   },
 );
-test("switching maps resets only its playlist and failure scope", () => {
+test("switching maps resets only its playlist and failure scope", async () => {
   vi.stubGlobal("Audio", Track);
   const a = new AudioEngine({
     music: 0.3,
@@ -152,6 +219,8 @@ test("switching maps resets only its playlist and failure scope", () => {
   });
   a.setMap("cavern");
   a.unlock();
+  a.update(0, "playing");
+  await new Promise((resolve) => setTimeout(resolve, 0));
   a.update(0, "paused");
   const media = Track.current;
   for (let i = 0; i < MAP_PLAYLISTS.cavern.length; i++)

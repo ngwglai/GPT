@@ -217,14 +217,20 @@ for (const type of ["positive", "negative", "shuffle"] as const)
     await expect(page.locator(".upgrade-card")).toHaveCount(0);
     expect(await page.evaluate(() => (window as any).musicCount)).toBe(1);
     // Real MP3 seek to the end exercises the native ended event and playlist advancement.
-    const src = await page.evaluate(() => (window as any).battleAudio.src);
     await page.evaluate(() => {
       const a = (window as any).battleAudio as HTMLAudioElement;
+      (window as any).previousTrackSrc = a.src;
       a.currentTime = a.duration - 0.15;
     });
     await expect
-      .poll(() => page.evaluate(() => (window as any).battleAudio.src))
-      .not.toBe(src);
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window as any).battleAudio.src !==
+            (window as any).previousTrackSrc,
+        ),
+      )
+      .toBe(true);
     await expect.poll(() => audioTime(page)).toBeGreaterThan(0.05);
     expect(await page.evaluate(() => (window as any).musicCount)).toBe(1);
     // Visibility handler is also required when card logic is paused (synthetic lifecycle event).

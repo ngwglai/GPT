@@ -52,7 +52,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.os == 'ubuntu-latest' && 'mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f' || null }}
     # Existing regression plus mobile viewports, multi-touch and complete menus.
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -86,7 +86,7 @@ jobs:
     name: RogueSurvivor mobile (WebKit)
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
-    timeout-minutes: 15
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: projects/RogueSurvivor
@@ -102,7 +102,54 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install webkit
-      - run: npm run test:mobile:webkit
+      - name: Install audio test tools if missing
+        run: |
+          if ! command -v pulseaudio >/dev/null || ! command -v pactl >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          fi
+      - name: Run mobile WebKit with an isolated audio output
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Exercise real decoding, playback and Web Audio on a runner without speakers.
+          audio_dir=$(mktemp -d)
+          # Container jobs run as root but inherit a runner-owned /github/home.
+          # PulseAudio rejects a state/runtime directory owned by another UID.
+          # Give the daemon its own home; keep the runner HOME for npm/Playwright.
+          mkdir -m 700 "$audio_dir"/{home,config,runtime,state}
+          head -c 256 /dev/urandom > "$audio_dir/cookie"
+          chmod 600 "$audio_dir/cookie"
+          export PULSE_SERVER="unix:$audio_dir/native" PULSE_COOKIE="$audio_dir/cookie"
+          HOME="$audio_dir/home" XDG_CONFIG_HOME="$audio_dir/config" XDG_RUNTIME_DIR="$audio_dir/runtime" \
+          PULSE_STATE_PATH="$audio_dir/state" PULSE_RUNTIME_PATH="$audio_dir/runtime" \
+          pulseaudio -n --daemonize=no --exit-idle-time=-1 --use-pid-file=no --disable-shm=true \
+            --load="module-native-protocol-unix socket=$audio_dir/native auth-cookie=$PULSE_COOKIE" \
+            --load="module-null-sink sink_name=webkit_ci" >"$audio_dir/server.log" 2>&1 &
+          audio_pid=$!
+          cleanup() {
+            status=$?
+            if (( status != 0 )); then
+              mkdir -p test-results
+              cp "$audio_dir/server.log" test-results/ci-audio.log || true
+              tail -50 "$audio_dir/server.log" >&2 || true
+            fi
+            kill "$audio_pid" 2>/dev/null || true
+            wait "$audio_pid" 2>/dev/null || true
+            rm -rf -- "$audio_dir"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          for _ in {1..50}; do
+            [[ "$(pactl get-default-sink 2>/dev/null || true)" == webkit_ci ]] && break
+            kill -0 "$audio_pid" 2>/dev/null || break
+            sleep 0.2
+          done
+          if [[ "$(pactl get-default-sink 2>/dev/null || true)" != webkit_ci ]]; then
+            echo "::error::WebKit CI audio output did not become ready (expected webkit_ci)." >&2
+            exit 1
+          fi
+          npm run test:mobile:webkit
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() || cancelled()
         with:

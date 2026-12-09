@@ -1,6 +1,13 @@
-import { MAP_PLAYLISTS, MUSIC_GAINS, type MusicTrackId } from "../data/audio";
+import { resourceUrl } from "./resourceUrl";
+import type { Preparation } from "./preload";
+import {
+  MAP_PLAYLISTS,
+  SFX,
+  MUSIC_GAINS,
+  type MusicTrackId,
+} from "../data/audio";
 import type { MapId } from "../data/maps";
-import { SfxMixer } from "./sfx";
+import { SfxBank, SfxMixer } from "./sfx";
 import type { MusicState } from "./musicPolicy";
 import type { Settings } from "../core/types";
 export class AudioEngine {
@@ -11,8 +18,14 @@ export class AudioEngine {
   private mixer?: SfxMixer;
   private ids: readonly MusicTrackId[] = MAP_PLAYLISTS.forest;
   private duck = 1;
-  private tracks = this.ids.map(
-    (id) => `${import.meta.env.BASE_URL}audio/battle-${id}.mp3`,
+  private appliedVolume?: number;
+  private inactiveState?: "paused" | "stopped";
+  private decoder?: OfflineAudioContext;
+  private bank = new SfxBank(
+    () => (this.decoder ??= new OfflineAudioContext(1, 1, 44100)),
+  );
+  private tracks = this.ids.map((id) =>
+    resourceUrl("audio/battle-" + id + ".mp3"),
   );
   private unlocked = false;
   private failed = new Set<number>();
@@ -22,12 +35,12 @@ export class AudioEngine {
     if (this.map === map && !reset) return;
     this.map = map;
     this.ids = MAP_PLAYLISTS[map];
-    this.tracks = this.ids.map(
-      (id) => `${import.meta.env.BASE_URL}audio/battle-${id}.mp3`,
+    this.tracks = this.ids.map((id) =>
+      resourceUrl("audio/battle-" + id + ".mp3"),
     );
     this.track = 0;
     this.failed.clear();
-    if (this.music) this.music.src = this.tracks[this.track];
+    if (this.music) this.music.src = this.trackUrl();
     this.syncVolume();
   }
   private nextTrack() {
@@ -35,28 +48,49 @@ export class AudioEngine {
       this.track = (this.track + 1) % this.tracks.length;
       if (!this.failed.has(this.track)) break;
     }
-    if (this.music) this.music.src = this.tracks[this.track];
+    if (this.music && this.failed.size < this.tracks.length)
+      this.music.src = this.trackUrl();
     this.syncVolume();
   }
   private syncVolume() {
-    if (this.music)
-      this.music.volume = Math.max(
-        0,
-        Math.min(
-          1,
-          this.settings.music * this.duck * MUSIC_GAINS[this.ids[this.track]],
-        ),
-      );
+    if (!this.music) return;
+    const volume = Math.max(
+      0,
+      Math.min(
+        1,
+        this.settings.music * this.duck * MUSIC_GAINS[this.ids[this.track]],
+      ),
+    );
+    if (volume !== this.appliedVolume) {
+      this.music.volume = volume;
+      this.appliedVolume = volume;
+    }
   }
   constructor(public settings: Settings) {}
+  private trackUrl() {
+    return this.tracks[this.track];
+  }
+  preparation(): Preparation[] {
+    return [
+      ...[...new Set(Object.values(SFX).map((def) => def.file))].map(
+        (file) => ({
+          name: file,
+          group: "战斗音效",
+          prepare: async (attempt: number) => {
+            if (!(await this.bank.load(file, attempt))) throw new Error(file);
+          },
+          fallback: () => {},
+        }),
+      ),
+    ];
+  }
   unlock() {
     this.unlocked = true;
     try {
       this.ctx ??= new AudioContext();
       if (!this.mixer) {
-        this.mixer = new SfxMixer(this.ctx);
+        this.mixer = new SfxMixer(this.ctx, this.bank);
         this.mixer.setVolume(this.settings.sfx);
-        void this.mixer.preload();
       }
       void this.ctx.resume().catch(() => {});
     } catch {
@@ -83,8 +117,14 @@ export class AudioEngine {
       playing &&
       this.settings.music > 0 &&
       this.settings.musicEnabled !== false;
-    if (!this.music && this.unlocked) {
-      this.music = new Audio(this.tracks[this.track]);
+    // Unlocking on a menu click is not a request to decode the default map.
+    if (
+      !this.music &&
+      this.active &&
+      this.unlocked &&
+      this.failed.size < this.tracks.length
+    ) {
+      this.music = new Audio(this.trackUrl());
       this.music.preload = "metadata";
       this.music.addEventListener("ended", () => this.nextTrack());
       this.music.addEventListener("error", () => {
@@ -96,16 +136,20 @@ export class AudioEngine {
     if (!music) return;
     this.syncVolume();
     if (!this.active) {
-      music.pause();
-      if (state === "stopped") {
+      const inactive = state === "stopped" ? "stopped" : "paused";
+      // Pause and rewind once on state changes, not on every animation frame.
+      if (!this.inactiveState) music.pause();
+      if (inactive === "stopped" && this.inactiveState !== "stopped") {
         try {
-          music.currentTime = 0;
+          if (music.currentTime !== 0) music.currentTime = 0;
         } catch {
           /* optional media */
         }
       }
+      this.inactiveState = inactive;
       return;
     }
+    this.inactiveState = undefined;
     if (
       music.paused &&
       !this.pending &&

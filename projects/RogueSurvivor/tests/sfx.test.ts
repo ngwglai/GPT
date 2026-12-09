@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { SfxMixer } from "../src/services/sfx";
+import { SFX_DECODE_TIMEOUT_MS, SfxMixer } from "../src/services/sfx";
 import { SFX } from "../src/data/audio";
 class Gain {
   gain = {
@@ -120,4 +120,37 @@ it("download and decode failures are cached and do not block gameplay", async ()
   );
   ctx.decodeAudioData.mockRejectedValueOnce(new Error("bad codec"));
   await expect(m.load("bad")).resolves.toBeUndefined();
+});
+
+it("a stuck native decoder cannot block fallback or install an expired attempt", async () => {
+  const ctx = new Context();
+  let finishLate!: (buffer: object) => void;
+  ctx.decodeAudioData.mockImplementationOnce(
+    () =>
+      new Promise((r) => {
+        finishLate = r;
+      }),
+  );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    })),
+  );
+  vi.useFakeTimers();
+  try {
+    const mixer = new SfxMixer(ctx as unknown as AudioContext);
+    mixer.setVolume(1);
+    const result = mixer.load(SFX.pickup.file);
+    await vi.advanceTimersByTimeAsync(SFX_DECODE_TIMEOUT_MS + 1);
+    await expect(result).resolves.toBeUndefined();
+    finishLate({});
+    await Promise.resolve();
+    expect(mixer.play("pickup")).toBe(false);
+    await expect(mixer.load(SFX.pickup.file, 1)).resolves.toBeDefined();
+    expect(mixer.play("pickup")).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -9,6 +9,7 @@ export default defineConfig({
     "mimics.spec.ts",
     "enemy-growth.spec.ts",
     "effects.spec.ts",
+    "preload.spec.ts",
   ],
   use: { ...base.use, baseURL: "http://127.0.0.1:4175", launchOptions: {} },
   projects: [

@@ -1,3 +1,4 @@
+import { resourceUrl } from "../services/resourceUrl";
 import { EFFECT_VISUALS } from "./effects";
 import { CHARACTER_SHEETS } from "./characterAnimations";
 import { WORLD_VISUALS } from "./worldVisuals";
@@ -61,8 +62,10 @@ export const VISUALS: Record<string, string> = {
   "map.ground": "maps/grass.webp",
   "ui.world": "ui/world.webp",
 };
+export const preparedArt = new Map<string, string>();
 export const artUrl = (id: string) =>
-  VISUALS[id] ? `${import.meta.env.BASE_URL}assets/${VISUALS[id]}` : undefined;
+  preparedArt.get(id) ??
+  (VISUALS[id] ? resourceUrl("assets/" + VISUALS[id]) : undefined);
 export function cardArt(u: {
   id: string;
   polarity: string;
