@@ -114,9 +114,17 @@ jobs:
           set -euo pipefail
           # Exercise real decoding, playback and Web Audio on a runner without speakers.
           audio_dir=$(mktemp -d)
-          export PULSE_SERVER="unix:$audio_dir/native"
+          # Container jobs run as root but inherit a runner-owned /github/home.
+          # PulseAudio rejects a state/runtime directory owned by another UID.
+          # Give the daemon its own home; keep the runner HOME for npm/Playwright.
+          mkdir -m 700 "$audio_dir"/{home,config,runtime,state}
+          head -c 256 /dev/urandom > "$audio_dir/cookie"
+          chmod 600 "$audio_dir/cookie"
+          export PULSE_SERVER="unix:$audio_dir/native" PULSE_COOKIE="$audio_dir/cookie"
+          HOME="$audio_dir/home" XDG_CONFIG_HOME="$audio_dir/config" XDG_RUNTIME_DIR="$audio_dir/runtime" \
+          PULSE_STATE_PATH="$audio_dir/state" PULSE_RUNTIME_PATH="$audio_dir/runtime" \
           pulseaudio -n --daemonize=no --exit-idle-time=-1 --use-pid-file=no --disable-shm=true \
-            --load="module-native-protocol-unix socket=$audio_dir/native" \
+            --load="module-native-protocol-unix socket=$audio_dir/native auth-cookie=$PULSE_COOKIE" \
             --load="module-null-sink sink_name=webkit_ci" >"$audio_dir/server.log" 2>&1 &
           audio_pid=$!
           cleanup() {
@@ -128,8 +136,7 @@ jobs:
             fi
             kill "$audio_pid" 2>/dev/null || true
             wait "$audio_pid" 2>/dev/null || true
-            rm -f "$audio_dir/server.log" "$audio_dir/native"
-            rmdir "$audio_dir" 2>/dev/null || true
+            rm -rf -- "$audio_dir"
             exit "$status"
           }
           trap cleanup EXIT

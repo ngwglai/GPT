@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { MAP_PLAYLISTS, MUSIC_GAINS, MUSIC_TRACKS } from "../src/data/audio";
-import { AudioEngine, musicDataUrl } from "../src/services/audio";
+import { AudioEngine } from "../src/services/audio";
 class Track extends EventTarget {
   static current: Track;
   paused = true;
@@ -123,21 +123,7 @@ test("menu selection and repeated frame ticks do not churn native media", async 
   expect(history).toEqual(["volume", "pause", "seek"]);
 });
 
-test("switching into a map with an unavailable first song only assigns the fallback source once", () => {
-  let assignments = 0;
-  class Observed extends Track {
-    constructor(src: string) {
-      super(src);
-      Object.defineProperty(this, "src", {
-        get: () => src,
-        set: (v: string) => {
-          src = v;
-          assignments++;
-        },
-      });
-    }
-  }
-  vi.stubGlobal("Audio", Observed);
+test("music is not a prerequisite to play", () => {
   const engine = new AudioEngine({
     music: 0.5,
     sfx: 0.5,
@@ -145,15 +131,7 @@ test("switching into a map with an unavailable first song only assigns the fallb
     shake: false,
     showStats: false,
   });
-  engine.setMap("garden");
-  engine.unlock();
-  engine.update(0, "playing");
-  const forest = MAP_PLAYLISTS.forest;
-  engine.preparation().find((t) => t.name === MUSIC_TRACKS[forest[0]])!
-    .fallback!();
-  engine.setMap("forest", true);
-  expect(Track.current.src).toContain(`battle-${forest[1]}.mp3`);
-  expect(assignments).toBe(1);
+  expect(engine.preparation().every((t) => t.group === "战斗音效")).toBe(true);
 });
 
 test("card modals retain progress, next song plays and only one media element exists", async () => {
@@ -369,15 +347,4 @@ test("one broken song is skipped within the current map, autoplay rejection is h
   expect(m.src).toContain("battle-12.mp3");
   expect(() => a.update(0, "playing")).not.toThrow();
   await new Promise((r) => setTimeout(r, 0));
-});
-
-test("prepared music preserves bytes on modern and legacy browsers", () => {
-  for (const length of [0, 1, 2, 3, 128, 3 * 4096 * 3 + 2]) {
-    const bytes = Uint8Array.from({ length }, (_, i) => i % 251);
-    const expected =
-      "data:audio/mpeg;base64," + Buffer.from(bytes).toString("base64");
-    expect(musicDataUrl(bytes)).toBe(expected);
-    Object.defineProperty(bytes, "toBase64", { value: undefined });
-    expect(musicDataUrl(bytes)).toBe(expected);
-  }
 });

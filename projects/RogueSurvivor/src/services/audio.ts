@@ -1,40 +1,15 @@
-import { fetchResource } from "./resourceUrl";
+import { resourceUrl } from "./resourceUrl";
 import type { Preparation } from "./preload";
 import {
   MAP_PLAYLISTS,
-  MUSIC_TRACKS,
   SFX,
   MUSIC_GAINS,
   type MusicTrackId,
 } from "../data/audio";
 import type { MapId } from "../data/maps";
-import { SfxMixer } from "./sfx";
+import { SfxBank, SfxMixer } from "./sfx";
 import type { MusicState } from "./musicPolicy";
 import type { Settings } from "../core/types";
-// Feeding a fetch-backed blob URL to native WebKit media can stall the page.
-// Keep the legacy path linear: building MB-sized strings via spread/btoa can
-// block several frames on browsers without Uint8Array.toBase64.
-export function musicDataUrl(bytes: Uint8Array): string {
-  const native = (bytes as Uint8Array & { toBase64?: () => string }).toBase64;
-  const prefix = "data:audio/mpeg;base64,";
-  if (native) return prefix + native.call(bytes);
-  const alphabet =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  const encoded = new Uint8Array(4 * Math.ceil(bytes.length / 3));
-  let off = 0;
-  for (let i = 0; i < bytes.length; i += 3) {
-    const word = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
-    encoded[off++] = alphabet.charCodeAt(word >>> 18);
-    encoded[off++] = alphabet.charCodeAt((word >>> 12) & 63);
-    encoded[off++] = alphabet.charCodeAt((word >>> 6) & 63);
-    encoded[off++] = alphabet.charCodeAt(word & 63);
-  }
-  const tail = bytes.length % 3;
-  if (tail) encoded[off - 1] = 61; // "="
-  if (tail === 1) encoded[off - 2] = 61;
-  return prefix + new TextDecoder().decode(encoded);
-}
-
 export class AudioEngine {
   private ctx?: AudioContext;
   private music?: HTMLAudioElement;
@@ -45,11 +20,12 @@ export class AudioEngine {
   private duck = 1;
   private appliedVolume?: number;
   private inactiveState?: "paused" | "stopped";
-  private preparedMusic = new Map<number, Uint8Array>();
-  private encodedTrack?: { id: number; url: string };
-  private unavailable = new Set<number>();
-  private tracks = this.ids.map(
-    (id) => `${import.meta.env.BASE_URL}audio/battle-${id}.mp3`,
+  private decoder?: OfflineAudioContext;
+  private bank = new SfxBank(
+    () => (this.decoder ??= new OfflineAudioContext(1, 1, 44100)),
+  );
+  private tracks = this.ids.map((id) =>
+    resourceUrl("audio/battle-" + id + ".mp3"),
   );
   private unlocked = false;
   private failed = new Set<number>();
@@ -59,16 +35,12 @@ export class AudioEngine {
     if (this.map === map && !reset) return;
     this.map = map;
     this.ids = MAP_PLAYLISTS[map];
-    this.tracks = this.ids.map(
-      (id) => `${import.meta.env.BASE_URL}audio/battle-${id}.mp3`,
+    this.tracks = this.ids.map((id) =>
+      resourceUrl("audio/battle-" + id + ".mp3"),
     );
     this.track = 0;
     this.failed.clear();
-    for (const [index, id] of this.ids.entries())
-      if (this.unavailable.has(id)) this.failed.add(index);
-    if (this.failed.has(0)) this.nextTrack();
-    else if (this.music && this.failed.size < this.tracks.length)
-      this.music.src = this.trackUrl();
+    if (this.music) this.music.src = this.trackUrl();
     this.syncVolume();
   }
   private nextTrack() {
@@ -96,46 +68,16 @@ export class AudioEngine {
   }
   constructor(public settings: Settings) {}
   private trackUrl() {
-    const id = this.ids[this.track];
-    const bytes = this.preparedMusic.get(id);
-    if (!bytes) return this.tracks[this.track];
-    if (this.encodedTrack?.id !== id)
-      this.encodedTrack = { id, url: musicDataUrl(bytes) };
-    return this.encodedTrack.url;
+    return this.tracks[this.track];
   }
   preparation(): Preparation[] {
-    const music = Object.keys(MUSIC_TRACKS)
-      .map(Number)
-      .map((id) => ({
-        name: MUSIC_TRACKS[id as MusicTrackId],
-        group: "地图音乐",
-        prepare: async (attempt: number) => {
-          const path = "audio/battle-" + id + ".mp3";
-          // WebKit may withhold media events before the first user gesture.
-          // Keep verified compressed bytes, not twelve players or PCM buffers.
-          const response = await fetchResource(path, attempt);
-          this.preparedMusic.set(
-            id,
-            new Uint8Array(await response.arrayBuffer()),
-          );
-        },
-        fallback: () => {
-          this.unavailable.add(id);
-          const index = this.ids.indexOf(id as MusicTrackId);
-          if (index >= 0) this.failed.add(index);
-          if (this.failed.has(this.track)) this.nextTrack();
-        },
-      }));
     return [
-      ...music,
       ...[...new Set(Object.values(SFX).map((def) => def.file))].map(
         (file) => ({
           name: file,
           group: "战斗音效",
           prepare: async (attempt: number) => {
-            this.ctx ??= new AudioContext();
-            this.mixer ??= new SfxMixer(this.ctx);
-            if (!(await this.mixer.load(file, attempt))) throw new Error(file);
+            if (!(await this.bank.load(file, attempt))) throw new Error(file);
           },
           fallback: () => {},
         }),
@@ -147,7 +89,7 @@ export class AudioEngine {
     try {
       this.ctx ??= new AudioContext();
       if (!this.mixer) {
-        this.mixer = new SfxMixer(this.ctx);
+        this.mixer = new SfxMixer(this.ctx, this.bank);
         this.mixer.setVolume(this.settings.sfx);
       }
       void this.ctx.resume().catch(() => {});

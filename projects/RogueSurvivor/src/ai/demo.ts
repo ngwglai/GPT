@@ -1,3 +1,4 @@
+import "../services/musicPack";
 import Phaser from "phaser";
 import { GameScene } from "../render/scene";
 import { UPGRADES, WEAPONS, SKILLS, ENEMIES } from "../data/content";
