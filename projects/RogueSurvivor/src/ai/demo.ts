@@ -131,7 +131,9 @@ class SpectatorScene extends GameScene {
 const scene = new SpectatorScene();
 scene.settings = settings;
 scene.extraTasks = audio.preparation();
-scene.onPrepared = warnings => { if (warnings.length) status.value += " · 备用资源：" + warnings.join("、"); };
+scene.onPrepared = (warnings) => {
+  if (warnings.length) status.value += " · 备用资源：" + warnings.join("、");
+};
 scene.onReady = () => {
   button("start").disabled = false;
   status.value = "准备就绪 · 选择策略后开始远征";

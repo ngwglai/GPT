@@ -1035,22 +1035,27 @@ async function boot() {
   audio = new AudioEngine(settings);
   scene.settings = settings;
   touch.configure(settings.touchControls);
-  try {
-    saved = await loadRun();
-    // Complete a terminal checkpoint interrupted between the saved choice and profile commit.
-    // Legacy terminal saves lack a stable ID and must not duplicate pre-v1.6 history.
-    if (saved?.recordId && ["dead", "victory"].includes(saved.phase)) {
-      const result = await finishRun(saved, recordEntry(saved));
-      saved = result.run;
-      profile = result.profile;
-    }
-  } catch (e) {
-    saveError = (e as Error).message;
-  }
   scene.extraTasks = audio.preparation();
-  scene.onPrepared = warnings => {
+  scene.onPrepared = async (warnings) => {
+    try {
+      saved = await loadRun();
+      // Complete a terminal checkpoint interrupted between the saved choice and profile commit.
+      // Legacy terminal saves lack a stable ID and must not duplicate pre-v1.6 history.
+      if (saved?.recordId && ["dead", "victory"].includes(saved.phase)) {
+        const result = await finishRun(saved, recordEntry(saved));
+        saved = result.run;
+        profile = result.profile;
+      }
+    } catch (e) {
+      saveError = (e as Error).message;
+    }
     home();
-    const message = [warning, warnings.length ? "已启用备用资源：" + warnings.join("、") : ""].filter(Boolean).join(" · ");
+    const message = [
+      warning,
+      warnings.length ? "已启用备用资源：" + warnings.join("、") : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
     if (message) notify(message);
   };
   new Phaser.Game({
@@ -1135,10 +1140,9 @@ async function boot() {
     }
   };
   viewport();
-
 }
 void boot().catch(() => {
-  document.getElementById('startup')?.remove();
+  document.getElementById("startup")?.remove();
   app.innerHTML =
     '<div class="startup-error"><h1>星林暂未苏醒</h1><p>游戏初始化失败，请刷新页面。若持续失败，请使用支持 Canvas 与 IndexedDB 的现代浏览器。</p><button onclick="location.reload()">重新加载</button></div>';
 });

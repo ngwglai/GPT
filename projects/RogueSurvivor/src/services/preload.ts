@@ -45,7 +45,10 @@ export async function prepareResources(
   return warnings;
 }
 
-export async function startup(tasks: Preparation[]) {
+export async function startup(
+  tasks: Preparation[],
+  enter: (warnings: string[]) => void | Promise<void>,
+) {
   const panel = document.querySelector<HTMLElement>("#startup")!;
   const progress = panel.querySelector("progress")!;
   const count = panel.querySelector("output")!;
@@ -58,8 +61,12 @@ export async function startup(tasks: Preparation[]) {
       status.textContent = label;
     });
     status.textContent = "准备完成";
+    await enter(warnings);
+    // Let the browser paint the confirmed final count before revealing the menu.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
     panel.remove();
-    return warnings;
   } catch (error) {
     status.textContent = String(error);
     const retry = panel.querySelector("button")!;

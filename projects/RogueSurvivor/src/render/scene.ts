@@ -41,7 +41,7 @@ export class GameScene extends Phaser.Scene {
   private lastPosition = { x: 1800, y: 1800 };
   private ground?: Phaser.GameObjects.TileSprite;
   extraTasks: Preparation[] = [];
-  onPrepared?: (warnings: string[]) => void;
+  onPrepared?: (warnings: string[]) => void | Promise<void>;
   private background!: Phaser.GameObjects.Graphics;
   private graphics!: Phaser.GameObjects.Graphics;
   private danger!: Phaser.GameObjects.Graphics;
@@ -89,21 +89,25 @@ export class GameScene extends Phaser.Scene {
     this.scale.on("resize", () => {
       this.needsPaint = true;
     });
-    void startup([
-      ...artTasks(this.textures),
-      ...this.extraTasks,
-      {
-        name: "本地资源包",
-        group: "资源工坊",
-        prepare: () => this.reloadAssets(),
-      },
-    ])
-      .then((warnings) => {
+    void startup(
+      [
+        ...artTasks(this.textures),
+        ...this.extraTasks,
+        {
+          name: "本地资源包",
+          group: "资源工坊",
+          prepare: () => this.reloadAssets(),
+        },
+      ],
+      async (warnings) => {
         this.ready = true;
         this.onReady?.();
-        this.onPrepared?.(warnings);
-      })
-      .catch((error) => console.error("远征启动失败", error));
+        await this.onPrepared?.(warnings);
+      },
+    ).catch((error) => {
+      this.ready = false;
+      console.error("远征启动失败", error);
+    });
   }
   setWorld(w: World) {
     this.needsPaint = true;

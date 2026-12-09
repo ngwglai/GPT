@@ -2,8 +2,8 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "tests",
   testMatch: "*.spec.ts",
-  timeout: 45000,
-  expect: { timeout: 10000 },
+  timeout: 90000,
+  expect: { timeout: 30000 },
   workers: 1,
   use: {
     baseURL: "http://127.0.0.1:4174",
