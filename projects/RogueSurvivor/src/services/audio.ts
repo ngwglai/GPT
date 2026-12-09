@@ -1,4 +1,4 @@
-import { localResourceUrl } from "./resourceUrl";
+import { fetchResource } from "./resourceUrl";
 import type { Preparation } from "./preload";
 import {
   MAP_PLAYLISTS,
@@ -77,35 +77,10 @@ export class AudioEngine {
         group: "地图音乐",
         prepare: async (attempt: number) => {
           const path = "audio/battle-" + id + ".mp3";
-          const url = await localResourceUrl(path, attempt);
-          const probe = document.createElement("audio");
-          try {
-            await new Promise<void>((resolve, reject) => {
-              const timeout = setTimeout(
-                () => reject(new Error("音乐解码超时")),
-                15000,
-              );
-              probe.onloadeddata = () => {
-                clearTimeout(timeout);
-                resolve();
-              };
-              probe.onerror = () => {
-                clearTimeout(timeout);
-                reject(new Error("音乐解码失败"));
-              };
-              probe.preload = "auto";
-              probe.src = url;
-              probe.load();
-            });
-            this.preparedMusic.set(id, url);
-          } catch (error) {
-            URL.revokeObjectURL(url.split("#")[0]);
-            throw error;
-          } finally {
-            probe.onloadeddata = probe.onerror = null;
-            probe.removeAttribute("src");
-            probe.load();
-          }
+          // WebKit may withhold media events before the first user gesture.
+          // Keep verified compressed bytes, not twelve players or PCM buffers.
+          const response = await fetchResource(path, attempt);
+          this.preparedMusic.set(id, URL.createObjectURL(await response.blob()));
         },
         fallback: () => {
           this.unavailable.add(id);

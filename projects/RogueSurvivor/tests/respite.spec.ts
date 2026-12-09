@@ -1,3 +1,4 @@
+import { expectPreparedTrack } from "./preparedMusic";
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 const { version } = JSON.parse(
@@ -231,9 +232,7 @@ test("仅播放当前地图音乐，加载失败跳过且可在抽卡时继续�
   await page.goto("/");
   await page.getByRole("button", { name: "开启远征" }).click();
   await page.locator('[data-action="launch"]').click();
-  await expect
-    .poll(() => page.evaluate(() => (window as any).battleAudio?.src || ""))
-    .toContain("battle-10.mp3");
+  await expectPreparedTrack(page, 10);
   await expect
     .poll(() =>
       page.evaluate(() => (window as any).battleAudio?.currentTime || 0),
@@ -255,9 +254,7 @@ test("仅播放当前地图音乐，加载失败跳过且可在抽卡时继续�
   await page.evaluate(() =>
     (window as any).battleAudio.dispatchEvent(new Event("ended")),
   );
-  await expect
-    .poll(() => page.evaluate(() => (window as any).battleAudio.src))
-    .toContain(`battle-${MAP_PLAYLISTS.forest[2]}.mp3`);
+  await expectPreparedTrack(page, MAP_PLAYLISTS.forest[2]);
   await expect
     .poll(() => page.evaluate(() => (window as any).battleAudio.paused))
     .toBe(false);

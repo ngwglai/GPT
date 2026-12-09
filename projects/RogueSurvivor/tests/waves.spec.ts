@@ -1,3 +1,4 @@
+import { expectPreparedTrack } from "./preparedMusic";
 import { readFileSync } from "node:fs";
 const { version } = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -81,9 +82,7 @@ for (const map of Object.keys(MAPS) as MapId[]) {
     await expect(page.locator("#wave-hud")).toContainText("第 1 波");
     const first = MAP_PLAYLISTS[map][0],
       second = MAP_PLAYLISTS[map][1];
-    await expect
-      .poll(() => page.evaluate(() => (window as any).battleAudio?.src || ""))
-      .toContain(`battle-${first}.mp3`);
+    await expectPreparedTrack(page, first);
     await expect
       .poll(() =>
         page.evaluate(() => (window as any).battleAudio?.currentTime || 0),
@@ -92,9 +91,7 @@ for (const map of Object.keys(MAPS) as MapId[]) {
     await page.evaluate(() =>
       (window as any).battleAudio.dispatchEvent(new Event("ended")),
     );
-    await expect
-      .poll(() => page.evaluate(() => (window as any).battleAudio.src))
-      .toContain(`battle-${second}.mp3`);
+    await expectPreparedTrack(page, second);
     const s = await save(page);
     expect(s.wave!.number).toBe(1);
     const before = s.wave;
@@ -102,9 +99,7 @@ for (const map of Object.keys(MAPS) as MapId[]) {
     expect((await runValue(page)).wave).toEqual(before);
     await page.reload();
     await page.getByRole("button", { name: /继续旅程/ }).click();
-    await expect
-      .poll(() => page.evaluate(() => (window as any).battleAudio?.src || ""))
-      .toContain(`battle-${first}.mp3`);
+    await expectPreparedTrack(page, first);
     await expect(page.locator(".run-clock")).toContainText(MAPS[map].name);
     expect(errors).toEqual([]);
     if (map === "garden")
