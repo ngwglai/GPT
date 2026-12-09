@@ -19,13 +19,15 @@ TRAILER = re.compile(r"^(?:Co-authored-by|Signed-off-by|Reviewed-by|Acked-by|Tes
 PATH = re.compile(r"(?:[A-Za-z]:[\\/](?:Users|Documents and Settings)[\\/]([^\\/\s<>\"']+)|/(?:Users|home)/([^/\s<>\"']+))")
 SAMPLE_DOMAINS = {"example.com", "example.org", "example.net", "example.test", "example.invalid", "localhost.invalid"}
 GITHUB_SYSTEM_EMAIL = "noreply" + "@" + "github.com"
-# One-time exceptions for exact GitHub-generated squash commits from PRs #47 and #69.
+# One-time exceptions for exact GitHub-generated squash commits from PRs #47, #69 and #71.
 # Each SHA, one-parent shape, owner author identity, GitHub committer identity,
 # and exact subject are pinned; normal content/tree scanning still applies.
 LEGACY_GITHUB_SQUASH_SHA = "4c06195b0078034d33e41f76a2d5ee4f03a222cc"
 LEGACY_GITHUB_SQUASH_SUBJECT = "fix(RogueSurvivor): 按确认方案调整四地图三曲歌单 (#47)"
 PR69_GITHUB_SQUASH_SHA = "efca06ddda2761b6fca98fdab4660ba177593085"
 PR69_GITHUB_SQUASH_SUBJECT = "青雀麻将 v1.3.1：大厅重设计、比赛轮转与再战/退出 (#69)"
+PR71_GITHUB_SQUASH_SHA = "d4b9b237a12a3e3e88e84fd1b324fafb3f6d5bdc"
+PR71_GITHUB_SQUASH_SUBJECT = "Add resource preloading to RogueSurvivor (#71)"
 # One immutable pre-existing regression-test blob contains a deliberately synthetic
 # non-system address. Keep that historical fixture readable without exempting
 # other addresses, paths, future edits, or explicit private-denylist matches.
@@ -94,6 +96,7 @@ def is_legacy_github_squash(sha, author, author_email, committer, committer_emai
     subjects = {
         LEGACY_GITHUB_SQUASH_SHA: LEGACY_GITHUB_SQUASH_SUBJECT,
         PR69_GITHUB_SQUASH_SHA: PR69_GITHUB_SQUASH_SUBJECT,
+        PR71_GITHUB_SQUASH_SHA: PR71_GITHUB_SQUASH_SUBJECT,
     }
     subject = subjects.get(sha)
     return (
