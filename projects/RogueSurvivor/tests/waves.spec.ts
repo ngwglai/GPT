@@ -92,7 +92,17 @@ for (const map of Object.keys(MAPS) as MapId[]) {
       (window as any).battleAudio.dispatchEvent(new Event("ended")),
     );
     await expectPreparedTrack(page, second);
+    // Combat continues during playback checks: a level-up can replace the HUD
+    // while Playwright is waiting to click Pause. Resolve the real choice first.
+    const reward = page
+      .getByRole("dialog")
+      .locator("button.upgrade-card")
+      .first();
+    await page.addLocatorHandler(reward, (card) => card.click(), {
+      noWaitAfter: true, // Another earned choice can immediately replace this one.
+    });
     const s = await save(page);
+    await page.removeLocatorHandler(reward);
     expect(s.wave!.number).toBe(1);
     const before = s.wave;
     await page.waitForTimeout(250);
