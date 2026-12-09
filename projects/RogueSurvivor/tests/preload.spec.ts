@@ -84,6 +84,7 @@ test("音乐播放器未获交互也可进菜单，断网后用准备好的曲�
   await page.addInitScript(() => {
     const w = window as any;
     w.musicProbes = 0;
+    w.musicPlayers = 0;
     const load = HTMLMediaElement.prototype.load;
     HTMLAudioElement.prototype.load = function () {
       // Simulate a mobile browser that does not dispatch loadeddata before input.
@@ -95,6 +96,7 @@ test("音乐播放器未获交互也可进菜单，断网后用准备好的曲�
     };
     const Native = window.Audio;
     w.Audio = function (src: string) {
+      w.musicPlayers++;
       return (w.battleAudio = new Native(src));
     };
   });
@@ -103,9 +105,12 @@ test("音乐播放器未获交互也可进菜单，断网后用准备好的曲�
   expect(await page.evaluate(() => (window as any).musicProbes)).toBe(0);
   await context.setOffline(true);
   await page.getByRole("button", { name: "开启远征" }).click();
+  await page.locator('[data-action="map-cavern"]').click();
+  expect(await page.evaluate(() => (window as any).musicPlayers)).toBe(0);
   await page.locator('[data-action="launch"]').click();
   await expect(page.locator("#clock")).toBeVisible();
-  await expectPreparedTrack(page, MAP_PLAYLISTS.forest[0]);
+  await expectPreparedTrack(page, MAP_PLAYLISTS.cavern[0]);
+  expect(await page.evaluate(() => (window as any).musicPlayers)).toBe(1);
   await expect
     .poll(() =>
       page.evaluate(() => (window as any).battleAudio?.currentTime || 0),

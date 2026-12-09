@@ -19,6 +19,8 @@ export class AudioEngine {
   private mixer?: SfxMixer;
   private ids: readonly MusicTrackId[] = MAP_PLAYLISTS.forest;
   private duck = 1;
+  private appliedVolume?: number;
+  private inactiveState?: "paused" | "stopped";
   private preparedMusic = new Map<number, string>();
   private unavailable = new Set<number>();
   private tracks = this.ids.map(
@@ -40,7 +42,7 @@ export class AudioEngine {
     for (const [index, id] of this.ids.entries())
       if (this.unavailable.has(id)) this.failed.add(index);
     if (this.failed.has(0)) this.nextTrack();
-    if (this.music && this.failed.size < this.tracks.length)
+    else if (this.music && this.failed.size < this.tracks.length)
       this.music.src = this.trackUrl();
     this.syncVolume();
   }
@@ -54,14 +56,18 @@ export class AudioEngine {
     this.syncVolume();
   }
   private syncVolume() {
-    if (this.music)
-      this.music.volume = Math.max(
-        0,
-        Math.min(
-          1,
-          this.settings.music * this.duck * MUSIC_GAINS[this.ids[this.track]],
-        ),
-      );
+    if (!this.music) return;
+    const volume = Math.max(
+      0,
+      Math.min(
+        1,
+        this.settings.music * this.duck * MUSIC_GAINS[this.ids[this.track]],
+      ),
+    );
+    if (volume !== this.appliedVolume) {
+      this.music.volume = volume;
+      this.appliedVolume = volume;
+    }
   }
   constructor(public settings: Settings) {}
   private trackUrl() {
@@ -80,7 +86,10 @@ export class AudioEngine {
           // WebKit may withhold media events before the first user gesture.
           // Keep verified compressed bytes, not twelve players or PCM buffers.
           const response = await fetchResource(path, attempt);
-          this.preparedMusic.set(id, URL.createObjectURL(await response.blob()));
+          this.preparedMusic.set(
+            id,
+            URL.createObjectURL(await response.blob()),
+          );
         },
         fallback: () => {
           this.unavailable.add(id);
@@ -138,7 +147,13 @@ export class AudioEngine {
       playing &&
       this.settings.music > 0 &&
       this.settings.musicEnabled !== false;
-    if (!this.music && this.unlocked && this.failed.size < this.tracks.length) {
+    // Unlocking on a menu click is not a request to decode the default map.
+    if (
+      !this.music &&
+      this.active &&
+      this.unlocked &&
+      this.failed.size < this.tracks.length
+    ) {
       this.music = new Audio(this.trackUrl());
       this.music.preload = "metadata";
       this.music.addEventListener("ended", () => this.nextTrack());
@@ -151,16 +166,20 @@ export class AudioEngine {
     if (!music) return;
     this.syncVolume();
     if (!this.active) {
-      music.pause();
-      if (state === "stopped") {
+      const inactive = state === "stopped" ? "stopped" : "paused";
+      // Pause and rewind once on state changes, not on every animation frame.
+      if (!this.inactiveState) music.pause();
+      if (inactive === "stopped" && this.inactiveState !== "stopped") {
         try {
-          music.currentTime = 0;
+          if (music.currentTime !== 0) music.currentTime = 0;
         } catch {
           /* optional media */
         }
       }
+      this.inactiveState = inactive;
       return;
     }
+    this.inactiveState = undefined;
     if (
       music.paused &&
       !this.pending &&
