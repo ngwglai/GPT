@@ -113,31 +113,49 @@ export function validateMeta(a: Asset) {
     throw new Error("动画配置无效：最多 64 帧，帧率 1–30。");
 }
 export const IMAGE_LOAD_TIMEOUT_MS = 8_000;
-export function decodeImage(data: string, timeoutMs = IMAGE_LOAD_TIMEOUT_MS): Promise<HTMLImageElement> {
+export function decodeImage(
+  data: string,
+  timeoutMs = IMAGE_LOAD_TIMEOUT_MS,
+): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
-    const timeout = setTimeout(() => {
-      image.onload = image.onerror = null;
-      image.removeAttribute("src");
-      reject(new Error("图片加载超时，已保留默认资源。"));
-    }, timeoutMs);
-    image.onload = () => {
+    let active = true;
+    function finish(error?: Error) {
+      if (!active) return;
+      active = false;
       clearTimeout(timeout);
+      image.onload = image.onerror = null;
+      if (error) {
+        image.removeAttribute("src");
+        reject(error);
+      } else {
+        resolve(image);
+      }
+    }
+    const timeout = setTimeout(
+      () => finish(new Error("图片加载超时，已保留默认资源。")),
+      timeoutMs,
+    );
+    image.onload = async () => {
       if (
         image.width < 1 ||
         image.height < 1 ||
         image.width > 2048 ||
         image.height > 2048
       ) {
-        reject(new Error("图片尺寸必须在 1–2048 像素之间。"));
+        finish(new Error("图片尺寸必须在 1–2048 像素之间。"));
         return;
       }
-      resolve(image);
+      try {
+        // load fires before asynchronous decoding necessarily finishes. Keep the
+        // deadline active through decode; a stale attempt must not publish a texture.
+        await image.decode();
+        finish();
+      } catch {
+        finish(new Error("图片解码失败，已保留默认资源。"));
+      }
     };
-    image.onerror = () => {
-      clearTimeout(timeout);
-      reject(new Error("图片解码失败，已保留默认资源。"));
-    };
+    image.onerror = () => finish(new Error("图片解码失败，已保留默认资源。"));
     image.src = data;
   });
 }

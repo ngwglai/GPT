@@ -1,6 +1,8 @@
 import { fetchResource } from "./resourceUrl";
 import { SFX } from "../data/audio";
 
+export const SFX_DECODE_TIMEOUT_MS = 15_000;
+
 /** One decoded buffer per file, bounded voices and coalesced per-kind requests. */
 export class SfxMixer {
   private buffers = new Map<string, Promise<AudioBuffer | undefined>>();
@@ -35,9 +37,18 @@ export class SfxMixer {
               "audio/sfx/" + file + ".mp3",
               attempt,
             );
-            const buffer = await this.ctx.decodeAudioData(
-              await response.arrayBuffer(),
-            );
+            const bytes = await response.arrayBuffer();
+            const decoded = this.ctx.decodeAudioData(bytes);
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            const buffer = await Promise.race([
+              decoded,
+              new Promise<never>((_, reject) => {
+                timer = setTimeout(
+                  () => reject(new Error("音效解码超时")),
+                  SFX_DECODE_TIMEOUT_MS,
+                );
+              }),
+            ]).finally(() => clearTimeout(timer));
             this.decoded.set(file, buffer);
             return buffer;
           } catch {

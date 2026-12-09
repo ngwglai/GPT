@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 test.setTimeout(90000);
-test("关键图片解码失败阻止进入，重新加载后恢复", async ({ page }) => {
+test("关键图片校验失败阻止进入，原地仅重试失败资源", async ({ page }) => {
   let bad = true,
     attempts = 0;
   await page.route("**/assets/ui/world.webp*", async (route) => {
@@ -17,9 +17,17 @@ test("关键图片解码失败阻止进入，重新加载后恢复", async ({ pa
     true,
   );
   await expect(page.locator(".shell")).toHaveCount(0);
+  const before = await page.evaluate(() => performance.timeOrigin);
+  const repeated: string[] = [];
+  page.on("request", (req) => {
+    if (/^https?:.*\.(webp|mp3)\?/.test(req.url()))
+      repeated.push(new URL(req.url()).pathname);
+  });
   bad = false;
   await page.locator("#startup button").click();
   await expect(page.getByRole("button", { name: "开启远征" })).toBeVisible();
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(before);
+  expect(repeated).toEqual(["/assets/ui/world.webp"]);
 });
 test("热缓存重新验证资源，进入远征及实验室后不再首次请求资源", async ({
   page,

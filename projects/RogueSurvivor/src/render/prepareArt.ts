@@ -35,9 +35,9 @@ export function artTasks(
       name: path,
       async prepare(attempt) {
         const url = await localResourceUrl("assets/" + path, attempt);
+        const added: string[] = [];
         try {
           const img = await decodeImage(url, 120000);
-          await img.decode();
           for (const id of ids) {
             const key = "builtin:" + id;
             const sheet = CHARACTER_SHEETS[id]
@@ -50,7 +50,8 @@ export function artTasks(
                 sheet.frames
             )
               throw new Error("精灵图帧数不足");
-            const texture = textures.exists(key)
+            const existed = textures.exists(key);
+            const texture = existed
               ? textures.get(key)
               : sheet
                 ? textures.addSpriteSheet(key, img, {
@@ -58,11 +59,13 @@ export function artTasks(
                     endFrame: sheet.frames - 1,
                   })
                 : textures.addImage(key, img);
+            if (!existed && texture) added.push(key);
             if (!texture || (sheet && !texture.has(String(sheet.frames - 1))))
               throw new Error("纹理初始化失败");
-            preparedArt.set(id, url);
           }
+          for (const id of ids) preparedArt.set(id, url);
         } catch (error) {
+          for (const key of added) textures.remove(key);
           URL.revokeObjectURL(url.split("#")[0]);
           throw error;
         }
