@@ -19,7 +19,7 @@ test("关键图片解码失败阻止进入，重新加载后恢复", async ({ pa
   await expect(page.locator(".shell")).toHaveCount(0);
   bad = false;
   await page.locator("#startup button").click();
-  await expect(page.locator(".version")).toBeVisible();
+  await expect(page.getByRole("button", { name: "开启远征" })).toBeVisible();
 });
 test("热缓存重新验证资源，进入远征及实验室后不再首次请求资源", async ({
   page,
@@ -34,14 +34,14 @@ test("热缓存重新验证资源，进入远征及实验室后不再首次请�
       return {
         count: resources.length,
         bytes: resources.reduce((n, r) => n + r.transferSize, 0),
-        ms: performance.now(),
+        ms: performance.getEntriesByName("startup-ready")[0].startTime,
       };
     });
   await page.goto("/");
-  await expect(page.locator(".version")).toBeVisible();
+  await expect(page.getByRole("button", { name: "开启远征" })).toBeVisible();
   const cold = await read();
   await page.reload();
-  await expect(page.locator(".version")).toBeVisible();
+  await expect(page.getByRole("button", { name: "开启远征" })).toBeVisible();
   const warm = await read();
   console.log("资源冷/热缓存", { cold, warm });
   expect(cold.count).toBeGreaterThan(100);
@@ -87,7 +87,7 @@ test("图片字节已下载但解码尚未结束时，游戏继续等待", async
     true,
   );
   await page.evaluate(() => (window as any).finishDecode());
-  await expect(page.locator(".version")).toBeVisible();
+  await expect(page.getByRole("button", { name: "开启远征" })).toBeVisible();
 });
 
 test("保留上一版 HTTP 缓存时，仅替换内容变更的资源", async ({ page }) => {
@@ -145,10 +145,10 @@ test("保留上一版 HTTP 缓存时，仅替换内容变更的资源", async ({
   try {
     const { port } = server.address() as import("node:net").AddressInfo;
     await page.goto("http://127.0.0.1:" + port + "/");
-    await expect(page.locator(".version")).toBeVisible();
+    await expect(page.getByRole("button", { name: "开启远征" })).toBeVisible();
     old = false;
     await page.reload();
-    await expect(page.locator(".version")).toBeVisible();
+    await expect(page.getByRole("button", { name: "开启远征" })).toBeVisible();
     expect(keys).toEqual([hash(oldImage), hash(image)]);
   } finally {
     server.closeAllConnections();

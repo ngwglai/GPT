@@ -7,6 +7,17 @@ import type { Preparation } from "../services/preload";
 import { localResourceUrl } from "../services/resourceUrl";
 import { defaultArt } from "./art";
 
+const categories: Record<string, string> = {
+  animation: "角色动作",
+  avatar: "角色头像",
+  portrait: "角色立绘",
+  map: "地图",
+  vfx: "战斗特效",
+  effect: "战斗特效",
+  card: "卡牌",
+  ui: "界面",
+};
+
 export function artTasks(
   textures: Phaser.Textures.TextureManager,
 ): Preparation[] {
@@ -18,7 +29,9 @@ export function artTasks(
   const tasks: Preparation[] = [];
   for (const [path, ids] of files) {
     tasks.push({
-      group: ASSET_IDS.find((a) => a.id === ids[0])!.group,
+      group:
+        categories[ids[0].split(".")[0]] ??
+        ASSET_IDS.find((a) => a.id === ids[0])!.group,
       name: path,
       async prepare(attempt) {
         const url = await localResourceUrl("assets/" + path, attempt);
@@ -64,7 +77,8 @@ export function artTasks(
                   : id;
               const canvas = defaultArt(base);
               preparedArt.set(id, canvas.toDataURL());
-              if (!textures.exists(id)) textures.addCanvas(id, canvas);
+              if (!textures.exists(id) && !textures.addCanvas(id, canvas))
+                throw new Error("备用纹理初始化失败：" + id);
             }
           },
     });

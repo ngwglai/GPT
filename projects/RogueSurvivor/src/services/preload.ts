@@ -66,6 +66,7 @@ export async function startup(
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     );
+    performance.mark("startup-ready");
     panel.remove();
   } catch (error) {
     status.textContent = String(error);
