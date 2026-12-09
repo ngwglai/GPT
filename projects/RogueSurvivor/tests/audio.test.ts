@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { MAP_PLAYLISTS, MUSIC_GAINS, MUSIC_TRACKS } from "../src/data/audio";
-import { AudioEngine } from "../src/services/audio";
+import { AudioEngine, musicDataUrl } from "../src/services/audio";
 class Track extends EventTarget {
   static current: Track;
   paused = true;
@@ -369,4 +369,15 @@ test("one broken song is skipped within the current map, autoplay rejection is h
   expect(m.src).toContain("battle-12.mp3");
   expect(() => a.update(0, "playing")).not.toThrow();
   await new Promise((r) => setTimeout(r, 0));
+});
+
+test("prepared music preserves bytes on modern and legacy browsers", () => {
+  for (const length of [0, 1, 2, 3, 128, 3 * 4096 * 3 + 2]) {
+    const bytes = Uint8Array.from({ length }, (_, i) => i % 251);
+    const expected =
+      "data:audio/mpeg;base64," + Buffer.from(bytes).toString("base64");
+    expect(musicDataUrl(bytes)).toBe(expected);
+    Object.defineProperty(bytes, "toBase64", { value: undefined });
+    expect(musicDataUrl(bytes)).toBe(expected);
+  }
 });

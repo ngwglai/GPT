@@ -11,6 +11,30 @@ import type { MapId } from "../data/maps";
 import { SfxMixer } from "./sfx";
 import type { MusicState } from "./musicPolicy";
 import type { Settings } from "../core/types";
+// Feeding a fetch-backed blob URL to native WebKit media can stall the page.
+// Keep the legacy path linear: building MB-sized strings via spread/btoa can
+// block several frames on browsers without Uint8Array.toBase64.
+export function musicDataUrl(bytes: Uint8Array): string {
+  const native = (bytes as Uint8Array & { toBase64?: () => string }).toBase64;
+  const prefix = "data:audio/mpeg;base64,";
+  if (native) return prefix + native.call(bytes);
+  const alphabet =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const encoded = new Uint8Array(4 * Math.ceil(bytes.length / 3));
+  let off = 0;
+  for (let i = 0; i < bytes.length; i += 3) {
+    const word = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+    encoded[off++] = alphabet.charCodeAt(word >>> 18);
+    encoded[off++] = alphabet.charCodeAt((word >>> 12) & 63);
+    encoded[off++] = alphabet.charCodeAt((word >>> 6) & 63);
+    encoded[off++] = alphabet.charCodeAt(word & 63);
+  }
+  const tail = bytes.length % 3;
+  if (tail) encoded[off - 1] = 61; // "="
+  if (tail === 1) encoded[off - 2] = 61;
+  return prefix + new TextDecoder().decode(encoded);
+}
+
 export class AudioEngine {
   private ctx?: AudioContext;
   private music?: HTMLAudioElement;
@@ -21,7 +45,8 @@ export class AudioEngine {
   private duck = 1;
   private appliedVolume?: number;
   private inactiveState?: "paused" | "stopped";
-  private preparedMusic = new Map<number, string>();
+  private preparedMusic = new Map<number, Uint8Array>();
+  private encodedTrack?: { id: number; url: string };
   private unavailable = new Set<number>();
   private tracks = this.ids.map(
     (id) => `${import.meta.env.BASE_URL}audio/battle-${id}.mp3`,
@@ -71,9 +96,12 @@ export class AudioEngine {
   }
   constructor(public settings: Settings) {}
   private trackUrl() {
-    return (
-      this.preparedMusic.get(this.ids[this.track]) ?? this.tracks[this.track]
-    );
+    const id = this.ids[this.track];
+    const bytes = this.preparedMusic.get(id);
+    if (!bytes) return this.tracks[this.track];
+    if (this.encodedTrack?.id !== id)
+      this.encodedTrack = { id, url: musicDataUrl(bytes) };
+    return this.encodedTrack.url;
   }
   preparation(): Preparation[] {
     const music = Object.keys(MUSIC_TRACKS)
@@ -88,7 +116,7 @@ export class AudioEngine {
           const response = await fetchResource(path, attempt);
           this.preparedMusic.set(
             id,
-            URL.createObjectURL(await response.blob()),
+            new Uint8Array(await response.arrayBuffer()),
           );
         },
         fallback: () => {

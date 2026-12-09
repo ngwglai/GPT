@@ -88,7 +88,7 @@ test("音乐播放器未获交互也可进菜单，断网后用准备好的曲�
     const load = HTMLMediaElement.prototype.load;
     HTMLAudioElement.prototype.load = function () {
       // Simulate a mobile browser that does not dispatch loadeddata before input.
-      if (document.querySelector("#startup") && this.src.startsWith("blob:")) {
+      if (document.querySelector("#startup") && this.hasAttribute("src")) {
         w.musicProbes++;
         return;
       }
