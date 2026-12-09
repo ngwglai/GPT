@@ -1,6 +1,6 @@
 # 原有自动玩家与历史测试分析
 
-检查基线为 `232a8e235c106e88f718e014b9d5bc17065a431f` 的 RogueSurvivor v1.9.0。本次保留原文件，不降低旧策略能力，也不修改游戏数值。新版架构与复现见 [AI-PLAYER.md](AI-PLAYER.md)，实际对照见 [AI-REPORT.md](AI-REPORT.md)。
+检查基线为 `232a8e235c106e88f718e014b9d5bc17065a431f` 的《星夜少女弹幕录》v1.9.0。本次保留原文件，不降低旧策略能力，也不修改游戏数值。新版架构与复现见 [AI-PLAYER.md](AI-PLAYER.md)，实际对照见 [AI-REPORT.md](AI-REPORT.md)。
 
 ## 找到的基础设施
 
