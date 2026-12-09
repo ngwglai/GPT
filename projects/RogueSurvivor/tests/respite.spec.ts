@@ -175,14 +175,14 @@ for (const viewport of [
     await context.close();
   });
 }
-test("十二首真实本地MP3均可解码播放，首页不预载整套音乐", async ({ page }) => {
+test("十二首真实本地MP3均可解码播放，首页完成整套音乐准备", async ({ page }) => {
   const requested = new Set<string>();
   page.on("request", (r) => {
     if (/battle-\d+\.mp3/.test(r.url())) requested.add(r.url());
   });
   await page.goto("/");
   await expect(page.locator(".version")).toContainText(`v${version}`);
-  expect(requested.size).toBe(0);
+  expect(requested.size).toBe(12);
   const decoded = await page.evaluate(async () => {
     const base = new URL("audio/", location.href);
     const result = [];
@@ -211,7 +211,7 @@ test("十二首真实本地MP3均可解码播放，首页不预载整套音乐",
   expect(decoded).toHaveLength(12);
   for (const track of decoded) expect(track.duration).toBeGreaterThan(140);
 });
-test("仅按需加载当前地图音乐，加载失败跳过且可在抽卡时继续轮播", async ({
+test("仅播放当前地图音乐，加载失败跳过且可在抽卡时继续轮播", async ({
   page,
 }) => {
   const requested = new Set<number>();
@@ -227,7 +227,7 @@ test("仅按需加载当前地图音乐，加载失败跳过且可在抽卡时�
       return a;
     };
   });
-  await page.route("**/audio/battle-11.mp3", (r) => r.abort());
+  await page.route("**/audio/battle-11.mp3*", (r) => r.abort());
   await page.goto("/");
   await page.getByRole("button", { name: "开启远征" }).click();
   await page.locator('[data-action="launch"]').click();
@@ -239,7 +239,7 @@ test("仅按需加载当前地图音乐，加载失败跳过且可在抽卡时�
       page.evaluate(() => (window as any).battleAudio?.currentTime || 0),
     )
     .toBeGreaterThan(0.1);
-  expect([...requested].sort((a, b) => a - b)).toEqual([10, 11]);
+  expect([...requested].sort((a, b) => a - b)).toEqual(Array.from({length:12},(_,i)=>i+1));
   const saved = await save(page);
   saved.phase = "upgrade";
   saved.choices = ["power", "critical", "stride"];

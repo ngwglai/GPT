@@ -168,6 +168,8 @@ function characterPreview(id: string) {
     return `<div class="character-preview">${img("player." + id, "preview-static")}</div>`;
   const sheet = animationId(id, "idle"),
     custom = assetPack.assets[sheet];
+  if (!custom && !scene.textures.exists("builtin:" + sheet))
+    return `<div class="character-preview">${img("player." + id, "preview-static")}</div>`;
   if (custom && !custom.frames)
     return `<div class="character-preview">${img(sheet, "preview-static")}</div>`;
   const frames = custom?.frames || 8,
@@ -175,7 +177,7 @@ function characterPreview(id: string) {
   return `<div class="character-preview" style="--frames:${frames};--duration:${frames / fps}s">${img(sheet, "idle-sheet")}</div>`;
 }
 function header() {
-  return `<header><a href="#" data-action="home" class="brand"><span class="brand-star">✦</span><span>星烬远征<small>ROGUE SURVIVOR</small></span></a><nav><a class="ai-entry" href="./ai.html">AI 实验室 ↗</a>${button("codex", "远征图鉴")}${button("records", "远征记录")}${button("assets", "资源工坊")}${button("settings", "设置", "nav-setting")}</nav><span class="version">离线单人 · v1.9.0</span></header>`;
+  return `<header><a href="#" data-action="home" class="brand"><span class="brand-star">✦</span><span>星烬远征<small>ROGUE SURVIVOR</small></span></a><nav><a class="ai-entry" href="./ai.html">AI 实验室 ↗</a>${button("codex", "远征图鉴")}${button("records", "远征记录")}${button("assets", "资源工坊")}${button("settings", "设置", "nav-setting")}</nav><span class="version">离线单人 · v1.10.0</span></header>`;
 }
 function shell(content: string, cls = "") {
   touch.setActive(false);
@@ -1045,6 +1047,12 @@ async function boot() {
   } catch (e) {
     saveError = (e as Error).message;
   }
+  scene.extraTasks = audio.preparation();
+  scene.onPrepared = warnings => {
+    home();
+    const message = [warning, warnings.length ? "已启用备用资源：" + warnings.join("、") : ""].filter(Boolean).join(" · ");
+    if (message) notify(message);
+  };
   new Phaser.Game({
     type: Phaser.CANVAS,
     fps: { target: 60, smoothStep: false },
@@ -1127,10 +1135,10 @@ async function boot() {
     }
   };
   viewport();
-  home();
-  if (warning) notify(warning);
+
 }
 void boot().catch(() => {
+  document.getElementById('startup')?.remove();
   app.innerHTML =
     '<div class="startup-error"><h1>星林暂未苏醒</h1><p>游戏初始化失败，请刷新页面。若持续失败，请使用支持 Canvas 与 IndexedDB 的现代浏览器。</p><button onclick="location.reload()">重新加载</button></div>';
 });

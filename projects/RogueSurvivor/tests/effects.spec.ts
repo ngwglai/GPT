@@ -312,37 +312,26 @@ test("新增特效全部缺失时回退仍可战斗和暂停", async ({ page }) 
   expect(errors).toEqual([]);
 });
 
-test("冲刺贴图晚到时保留正常冲刺，加载后下一次Space绘制正式特效", async ({
-  page,
-}) => {
+test("冲刺贴图晚到时保持启动门禁，首场冲刺直接绘制正式特效", async ({page}) => {
   let release!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route("**/v1.9.0/effects/dash.webp", async (route) => {
+  const gate = new Promise<void>(resolve => { release = resolve });
+  await page.route("**/v1.9.0/effects/dash.webp*", async route => {
     await gate;
     await route.continue();
   });
   await instrument(page);
   try {
-    await load(page, "forest", ["lance", "bloom", "ward"]);
-    await page.keyboard.press("Space");
-    await expect(page.locator("#dash-cd")).toHaveText(/\d/);
-    await expect
-      .poll(() => page.evaluate(() => (window as any).paintedEffects.dashSeen))
-      .toBe(true);
-    await expect(page.locator("canvas")).not.toHaveAttribute(
-      "data-character-action",
-      "dash",
-    );
-    const before = await page.evaluate(() => (window as any).paintedEffects);
-    expect(before.loaded.dash).toBeUndefined();
-    expect(before.counts.dash || 0).toBe(0);
+    const pending = page.waitForRequest("**/v1.9.0/effects/dash.webp*");
+    await page.goto("/");
+    await pending;
+    await expect(page.locator("#startup")).toBeVisible();
+    await expect(page.getByRole("button",{name:"开启远征"})).toHaveCount(0);
     release();
-    // Keep the original cooldown; do not reset state or replay missed effects.
-    await keyEffect(page, "Space", "dash", "#dash-cd");
+    await effectReady(page,"dash");
+    await load(page,"forest",["lance","bloom","ward"]);
+    await keyEffect(page,"Space","dash","#dash-cd");
   } finally {
     release();
-    await page.unrouteAll({ behavior: "wait" });
+    await page.unrouteAll({behavior:"wait"});
   }
 });

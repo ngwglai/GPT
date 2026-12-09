@@ -1,3 +1,4 @@
+import { fetchResource } from "./resourceUrl";
 import { SFX } from "../data/audio";
 
 /** One decoded buffer per file, bounded voices and coalesced per-kind requests. */
@@ -24,16 +25,16 @@ export class SfxMixer {
     this.volume = next;
     this.master.gain.value = next;
   }
-  async load(file: string) {
-    if (!this.buffers.has(file))
+  async load(file: string, attempt = 0) {
+    if (attempt || !this.buffers.has(file))
       this.buffers.set(
         file,
         (async () => {
           try {
-            const response = await fetch(
-              `${import.meta.env.BASE_URL}audio/sfx/${file}.mp3`,
+            const response = await fetchResource(
+              "audio/sfx/" + file + ".mp3",
+              attempt,
             );
-            if (!response.ok) return;
             const buffer = await this.ctx.decodeAudioData(
               await response.arrayBuffer(),
             );
@@ -61,7 +62,6 @@ export class SfxMixer {
     if (now - (this.last.get(key) ?? -Infinity) < def.cooldown) return false;
     const buffer = this.decoded.get(def.file);
     if (!buffer) {
-      void this.load(def.file);
       return false;
     }
     if (this.voices.length >= this.maxVoices) {

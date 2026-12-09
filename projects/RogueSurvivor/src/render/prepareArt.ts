@@ -1,0 +1,85 @@
+import type Phaser from "phaser";
+import { CHARACTER_SHEETS, FRAME_SIZE } from "../data/characterAnimations";
+import { EFFECT_SHEETS } from "../data/effects";
+import { preparedArt, VISUALS } from "../data/visuals";
+import { ASSET_IDS, decodeImage } from "../services/assets";
+import type { Preparation } from "../services/preload";
+import { localResourceUrl } from "../services/resourceUrl";
+import { defaultArt } from "./art";
+
+export function artTasks(
+  textures: Phaser.Textures.TextureManager,
+): Preparation[] {
+  const files = new Map<string, string[]>();
+  for (const [id, path] of Object.entries(VISUALS)) {
+    if (!files.has(path)) files.set(path, []);
+    files.get(path)!.push(id);
+  }
+  const tasks: Preparation[] = [];
+  for (const [path, ids] of files) {
+    tasks.push({
+      group: ASSET_IDS.find((a) => a.id === ids[0])!.group,
+      name: path,
+      async prepare(attempt) {
+        const url = await localResourceUrl("assets/" + path, attempt);
+        try {
+          const img = await decodeImage(url, 120000);
+          await img.decode();
+          for (const id of ids) {
+            const key = "builtin:" + id;
+            const sheet = CHARACTER_SHEETS[id]
+              ? { frameWidth: FRAME_SIZE, frameHeight: FRAME_SIZE, frames: 8 }
+              : EFFECT_SHEETS[id];
+            if (
+              sheet &&
+              Math.floor(img.width / sheet.frameWidth) *
+                Math.floor(img.height / sheet.frameHeight) <
+                sheet.frames
+            )
+              throw new Error("精灵图帧数不足");
+            const texture = textures.exists(key)
+              ? textures.get(key)
+              : sheet
+                ? textures.addSpriteSheet(key, img, {
+                    ...sheet,
+                    endFrame: sheet.frames - 1,
+                  })
+                : textures.addImage(key, img);
+            if (!texture || (sheet && !texture.has(String(sheet.frames - 1))))
+              throw new Error("纹理初始化失败");
+            preparedArt.set(id, url);
+          }
+        } catch (error) {
+          URL.revokeObjectURL(url.split("#")[0]);
+          throw error;
+        }
+      },
+      fallback: ids.includes("ui.world")
+        ? undefined
+        : () => {
+            for (const id of ids) {
+              const base =
+                id.startsWith("animation.") || id.startsWith("portrait.")
+                  ? "player." + id.split(".")[1]
+                  : id;
+              const canvas = defaultArt(base);
+              preparedArt.set(id, canvas.toDataURL());
+              if (!textures.exists(id)) textures.addCanvas(id, canvas);
+            }
+          },
+    });
+  }
+  for (const { id, group } of ASSET_IDS.filter((a) => !VISUALS[a.id])) {
+    tasks.push({
+      name: id,
+      group,
+      async prepare() {
+        const canvas = defaultArt(id);
+        if (!textures.exists(id) && !textures.addCanvas(id, canvas))
+          throw new Error(id);
+        preparedArt.set(id, canvas.toDataURL());
+      },
+    });
+  }
+  return tasks;
+}

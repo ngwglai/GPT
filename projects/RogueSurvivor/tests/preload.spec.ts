@@ -1,0 +1,157 @@
+import { test, expect } from "@playwright/test";
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+test.setTimeout(90000);
+test("关键图片解码失败阻止进入，重新加载后恢复", async ({ page }) => {
+  let bad = true,
+    attempts = 0;
+  await page.route("**/assets/ui/world.webp*", async (route) => {
+    attempts++;
+    if (bad)
+      await route.fulfill({ body: "broken webp", contentType: "image/webp" });
+    else await route.continue();
+  });
+  await page.goto("/");
+  await expect(page.locator("#startup button")).toBeVisible();
+  expect(attempts).toBe(2);
+  expect(await page.locator("progress").evaluate((p) => p.value < p.max)).toBe(
+    true,
+  );
+  await expect(page.locator(".shell")).toHaveCount(0);
+  bad = false;
+  await page.locator("#startup button").click();
+  await expect(page.locator(".version")).toBeVisible();
+});
+test("热缓存重新验证资源，进入远征及实验室后不再首次请求资源", async ({
+  page,
+}) => {
+  const read = () =>
+    page.evaluate(() => {
+      const resources = (
+        performance.getEntriesByType("resource") as PerformanceResourceTiming[]
+      ).filter(
+        (r) => /^https?:/.test(r.name) && /\.(webp|mp3)\?v=/.test(r.name),
+      );
+      return {
+        count: resources.length,
+        bytes: resources.reduce((n, r) => n + r.transferSize, 0),
+        ms: performance.now(),
+      };
+    });
+  await page.goto("/");
+  await expect(page.locator(".version")).toBeVisible();
+  const cold = await read();
+  await page.reload();
+  await expect(page.locator(".version")).toBeVisible();
+  const warm = await read();
+  console.log("资源冷/热缓存", { cold, warm });
+  expect(cold.count).toBeGreaterThan(100);
+  expect(warm.bytes).toBeLessThan(cold.bytes);
+  for (const target of ["/", "/ai.html"]) {
+    await page.goto(target);
+    await expect(page.locator("#startup")).toHaveCount(0);
+    const late: string[] = [];
+    const observe = (r: import("@playwright/test").Request) => {
+      if (/^https?:.*\.(webp|mp3)(?:\?|$)/.test(r.url())) late.push(r.url());
+    };
+    page.on("request", observe);
+    if (target === "/") {
+      await page.getByRole("button", { name: "开启远征" }).click();
+      await page.locator('[data-action="launch"]').click();
+      await expect(page.locator("#clock")).toBeVisible();
+    } else {
+      await page.locator("#start").click();
+      await expect(page.locator("#pause")).toBeEnabled();
+    }
+    page.off("request", observe);
+    expect(late).toEqual([]);
+  }
+});
+
+test("图片字节已下载但解码尚未结束时，游戏继续等待", async ({ page }) => {
+  await page.addInitScript(() => {
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = async function () {
+      await decode.call(this);
+      if (this.src.endsWith("/ui/world.webp"))
+        await new Promise<void>((resolve) => {
+          (window as any).finishDecode = resolve;
+        });
+    };
+  });
+  await page.goto("/");
+  await page.waitForFunction(
+    () => typeof (window as any).finishDecode === "function",
+  );
+  await expect(page.locator("#startup")).toBeVisible();
+  expect(await page.locator("progress").evaluate((p) => p.value < p.max)).toBe(
+    true,
+  );
+  await page.evaluate(() => (window as any).finishDecode());
+  await expect(page.locator(".version")).toBeVisible();
+});
+
+test("保留上一版 HTTP 缓存时，仅替换内容变更的资源", async ({ page }) => {
+  const { createServer } = await import("node:http");
+  const { readFile } = await import("node:fs/promises");
+  const { createHash } = await import("node:crypto");
+  const { resolve, sep } = await import("node:path");
+  const root = resolve("dist");
+  const path = "/assets/ui/world.webp";
+  const oldImage = await readFile(resolve(root, "assets/cards/lucky.webp"));
+  const image = await readFile(resolve(root, "assets/ui/world.webp"));
+  const hash = (bytes: Buffer) =>
+    createHash("sha256").update(bytes).digest("base64");
+  const keys: string[] = [];
+  let old = true;
+  const server = createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url!, "http://localhost");
+      const file = resolve(
+        root,
+        "." + (url.pathname === "/" ? "/index.html" : url.pathname),
+      );
+      if (!file.startsWith(root + sep)) {
+        res.writeHead(404).end();
+        return;
+      }
+      let data = await readFile(file);
+      if (url.pathname === path) {
+        keys.push(url.searchParams.get("v")!);
+        if (old) data = oldImage;
+      }
+      if (file.endsWith(".js") && old)
+        data = Buffer.from(
+          data.toString().replaceAll(hash(image), hash(oldImage)),
+        );
+      const ext = file.split(".").pop()!;
+      const types: Record<string, string> = {
+        html: "text/html",
+        js: "application/javascript",
+        css: "text/css",
+        webp: "image/webp",
+        mp3: "audio/mpeg",
+      };
+      res
+        .writeHead(200, {
+          "Content-Type": types[ext] || "application/octet-stream",
+          "Cache-Control": url.search ? "public, max-age=86400" : "no-store",
+        })
+        .end(data);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const { port } = server.address() as import("node:net").AddressInfo;
+    await page.goto("http://127.0.0.1:" + port + "/");
+    await expect(page.locator(".version")).toBeVisible();
+    old = false;
+    await page.reload();
+    await expect(page.locator(".version")).toBeVisible();
+    expect(keys).toEqual([hash(oldImage), hash(image)]);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((r) => server.close(() => r()));
+  }
+});

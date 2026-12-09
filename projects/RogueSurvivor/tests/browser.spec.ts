@@ -457,7 +457,7 @@ for (const size of [32, 256]) {
     });
     if (size === 32)
       await page.route(
-        "**/assets/v1.6/characters/ranger/idle.webp",
+        "**/assets/v1.6/characters/ranger/idle.webp*",
         async (route) => {
           await held;
           await route.continue();
@@ -465,6 +465,8 @@ for (const size of [32, 256]) {
       );
     try {
       await page.goto("/");
+      if (size === 32) await expect(page.locator("#startup")).toBeVisible();
+      release();
       await page.getByRole("button", { name: "资源工坊", exact: true }).click();
       const data = await page.evaluate((size) => {
         const c = document.createElement("canvas");

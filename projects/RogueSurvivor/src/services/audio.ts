@@ -1,4 +1,12 @@
-import { MAP_PLAYLISTS, MUSIC_GAINS, type MusicTrackId } from "../data/audio";
+import { localResourceUrl } from "./resourceUrl";
+import type { Preparation } from "./preload";
+import {
+  MAP_PLAYLISTS,
+  MUSIC_TRACKS,
+  SFX,
+  MUSIC_GAINS,
+  type MusicTrackId,
+} from "../data/audio";
 import type { MapId } from "../data/maps";
 import { SfxMixer } from "./sfx";
 import type { MusicState } from "./musicPolicy";
@@ -11,6 +19,8 @@ export class AudioEngine {
   private mixer?: SfxMixer;
   private ids: readonly MusicTrackId[] = MAP_PLAYLISTS.forest;
   private duck = 1;
+  private preparedMusic = new Map<number, string>();
+  private unavailable = new Set<number>();
   private tracks = this.ids.map(
     (id) => `${import.meta.env.BASE_URL}audio/battle-${id}.mp3`,
   );
@@ -27,7 +37,11 @@ export class AudioEngine {
     );
     this.track = 0;
     this.failed.clear();
-    if (this.music) this.music.src = this.tracks[this.track];
+    for (const [index, id] of this.ids.entries())
+      if (this.unavailable.has(id)) this.failed.add(index);
+    if (this.failed.has(0)) this.nextTrack();
+    if (this.music && this.failed.size < this.tracks.length)
+      this.music.src = this.trackUrl();
     this.syncVolume();
   }
   private nextTrack() {
@@ -35,7 +49,8 @@ export class AudioEngine {
       this.track = (this.track + 1) % this.tracks.length;
       if (!this.failed.has(this.track)) break;
     }
-    if (this.music) this.music.src = this.tracks[this.track];
+    if (this.music && this.failed.size < this.tracks.length)
+      this.music.src = this.trackUrl();
     this.syncVolume();
   }
   private syncVolume() {
@@ -49,6 +64,72 @@ export class AudioEngine {
       );
   }
   constructor(public settings: Settings) {}
+  private trackUrl() {
+    return (
+      this.preparedMusic.get(this.ids[this.track]) ?? this.tracks[this.track]
+    );
+  }
+  preparation(): Preparation[] {
+    const music = Object.keys(MUSIC_TRACKS)
+      .map(Number)
+      .map((id) => ({
+        name: MUSIC_TRACKS[id as MusicTrackId],
+        group: "地图音乐",
+        prepare: async (attempt: number) => {
+          const path = "audio/battle-" + id + ".mp3";
+          const url = await localResourceUrl(path, attempt);
+          const probe = document.createElement("audio");
+          try {
+            await new Promise<void>((resolve, reject) => {
+              const timeout = setTimeout(
+                () => reject(new Error("音乐解码超时")),
+                15000,
+              );
+              probe.onloadeddata = () => {
+                clearTimeout(timeout);
+                resolve();
+              };
+              probe.onerror = () => {
+                clearTimeout(timeout);
+                reject(new Error("音乐解码失败"));
+              };
+              probe.preload = "auto";
+              probe.src = url;
+              probe.load();
+            });
+            this.preparedMusic.set(id, url);
+          } catch (error) {
+            URL.revokeObjectURL(url.split("#")[0]);
+            throw error;
+          } finally {
+            probe.onloadeddata = probe.onerror = null;
+            probe.removeAttribute("src");
+            probe.load();
+          }
+        },
+        fallback: () => {
+          this.unavailable.add(id);
+          const index = this.ids.indexOf(id as MusicTrackId);
+          if (index >= 0) this.failed.add(index);
+          if (this.failed.has(this.track)) this.nextTrack();
+        },
+      }));
+    return [
+      ...music,
+      ...[...new Set(Object.values(SFX).map((def) => def.file))].map(
+        (file) => ({
+          name: file,
+          group: "战斗音效",
+          prepare: async (attempt: number) => {
+            this.ctx ??= new AudioContext();
+            this.mixer ??= new SfxMixer(this.ctx);
+            if (!(await this.mixer.load(file, attempt))) throw new Error(file);
+          },
+          fallback: () => {},
+        }),
+      ),
+    ];
+  }
   unlock() {
     this.unlocked = true;
     try {
@@ -56,7 +137,6 @@ export class AudioEngine {
       if (!this.mixer) {
         this.mixer = new SfxMixer(this.ctx);
         this.mixer.setVolume(this.settings.sfx);
-        void this.mixer.preload();
       }
       void this.ctx.resume().catch(() => {});
     } catch {
@@ -83,8 +163,8 @@ export class AudioEngine {
       playing &&
       this.settings.music > 0 &&
       this.settings.musicEnabled !== false;
-    if (!this.music && this.unlocked) {
-      this.music = new Audio(this.tracks[this.track]);
+    if (!this.music && this.unlocked && this.failed.size < this.tracks.length) {
+      this.music = new Audio(this.trackUrl());
       this.music.preload = "metadata";
       this.music.addEventListener("ended", () => this.nextTrack());
       this.music.addEventListener("error", () => {

@@ -257,9 +257,9 @@ test("刷新已扣次的复活动画只完成一次，不重新扣次", async ({
       attributeFilter: ["data-character-action"],
     });
   });
-  await page.route("**/assets/v1.6/characters/knight/*.webp", async (route) => {
+  await page.route("**/assets/v1.6/characters/knight/*.webp*", async (route) => {
     if (
-      /\/(idle|run|dash|cast|hurt|defeat|revive)\.webp$/.test(
+      /\/(idle|run|dash|cast|hurt|defeat|revive)\.webp/.test(
         route.request().url(),
       )
     )
@@ -335,7 +335,7 @@ test("动作表能循环、主动施法、冲刺与移动切换，暂停不会�
   });
 });
 test("七张动作贴图加载失败时回退静态角色，战斗仍运行", async ({ page }) => {
-  await page.route("**/assets/v1.6/characters/ranger/*.webp", (route) =>
+  await page.route("**/assets/v1.6/characters/ranger/*.webp*", (route) =>
     /\/(idle|run|dash|cast|hurt|defeat|revive)\.webp/.test(
       route.request().url(),
     )

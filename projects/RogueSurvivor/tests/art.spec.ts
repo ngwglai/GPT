@@ -89,10 +89,10 @@ test("v1.3 original background, three consistent portraits and card art actually
 test("missing generated portrait falls back and combat remains playable", async ({
   page,
 }) => {
-  await page.route("**/assets/v1.6/characters/ranger/portrait.webp", (r) =>
+  await page.route("**/assets/v1.6/characters/ranger/portrait.webp*", (r) =>
     r.abort(),
   );
-  await page.route("**/assets/v1.6/characters/ranger/fallback.webp", (r) =>
+  await page.route("**/assets/v1.6/characters/ranger/fallback.webp*", (r) =>
     r.abort(),
   );
   await page.goto("/");

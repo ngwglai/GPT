@@ -113,14 +113,14 @@ export function validateMeta(a: Asset) {
     throw new Error("动画配置无效：最多 64 帧，帧率 1–30。");
 }
 export const IMAGE_LOAD_TIMEOUT_MS = 8_000;
-export function decodeImage(data: string): Promise<HTMLImageElement> {
+export function decodeImage(data: string, timeoutMs = IMAGE_LOAD_TIMEOUT_MS): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     const timeout = setTimeout(() => {
       image.onload = image.onerror = null;
       image.removeAttribute("src");
       reject(new Error("图片加载超时，已保留默认资源。"));
-    }, IMAGE_LOAD_TIMEOUT_MS);
+    }, timeoutMs);
     image.onload = () => {
       clearTimeout(timeout);
       if (
