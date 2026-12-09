@@ -160,6 +160,28 @@ class PrivacyTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertFalse(privacy.is_legacy_github_squash(*args))
 
+    def test_pr71_github_squash_exception_is_exact_and_narrow(self):
+        sha = "d4b9b237a12a3e3e88e84fd1b324fafb3f6d5bdc"
+        subject = "Add resource preloading to RogueSurvivor (#71)"
+        valid = (sha, "ngwglai", SAMPLE_NOREPLY, "GitHub", privacy.GITHUB_SYSTEM_EMAIL,
+                 "a" * 40, subject + "\n\nPR #71 squash merge", SAMPLE_NOREPLY)
+        self.assertTrue(privacy.is_legacy_github_squash(*valid))
+
+        invalid_cases = [
+            ("different SHA", (sha[:-1] + "0", *valid[1:])),
+            ("wrong author", (sha, "Someone Else", *valid[2:])),
+            ("wrong author email", (*valid[:2], SAMPLE_PRIVATE, *valid[3:])),
+            ("wrong committer", (*valid[:3], "Someone Else", *valid[4:])),
+            ("wrong committer email", (*valid[:4], SAMPLE_PRIVATE, *valid[5:])),
+            ("no parent", (*valid[:5], "", *valid[6:])),
+            ("multiple parents", (*valid[:5], "a" * 40 + " " + "b" * 40, *valid[6:])),
+            ("wrong subject", (*valid[:6], "Unrelated commit\n\nPR #71", *valid[7:])),
+            ("wrong configured identity", (*valid[:7], SAMPLE_PRIVATE)),
+        ]
+        for label, args in invalid_cases:
+            with self.subTest(label=label):
+                self.assertFalse(privacy.is_legacy_github_squash(*args))
+
     def test_only_exact_public_system_email_is_exempt(self):
         self.write("file.txt", privacy.GITHUB_SYSTEM_EMAIL)
         self.assertEqual(self.check("--staged").returncode, 0)
