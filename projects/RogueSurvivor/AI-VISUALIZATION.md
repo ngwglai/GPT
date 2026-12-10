@@ -1,6 +1,6 @@
 # AI 实验室：可视化与部署
 
-线上入口：[AI 自动玩家实验室](https://ngwglai.github.io/GPT/RogueSurvivor/ai.html) · [原游戏](https://ngwglai.github.io/GPT/RogueSurvivor/)。原游戏导航与实验室顶部提供互相跳转入口。
+线上入口：[AI 自动玩家实验室](https://ngwglai.github.io/GPT/RogueSurvivor/ai.html) · [星夜少女弹幕录](https://ngwglai.github.io/GPT/RogueSurvivor/)。原游戏导航与实验室顶部提供互相跳转入口。
 
 ## 观看一局
 

@@ -100,6 +100,7 @@ test("子路径下正常入口、AI资源与独立存档保持一致", async ({
     await route.fulfill({ response });
   });
   await page.goto(`${baseURL}${prefix}/index.html`);
+  await expect(page).toHaveTitle("星夜少女弹幕录");
   await expect(page.getByRole("link", { name: "AI 实验室 ↗" })).toBeVisible();
   const manual = new World(createRun("standard", "knight", 52)).s;
   await page.evaluate(async (manual) => {
@@ -122,6 +123,8 @@ test("子路径下正常入口、AI资源与独立存档保持一致", async ({
     if (r.status() >= 400) failed.push(r.url());
   });
   await page.getByRole("link", { name: "AI 实验室 ↗" }).click();
+  await expect(page).toHaveTitle("AI 自动玩家实验室 · 星夜少女弹幕录");
+  await expect(page.locator(".lab-header .brand")).toContainText("星夜少女弹幕录");
   await expect(page).toHaveURL(new RegExp(`${prefix}/ai.html`));
   await page.locator("#start").click();
   await page.locator("#advance").click();

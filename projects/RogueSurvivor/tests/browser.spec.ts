@@ -70,8 +70,10 @@ test("中文菜单、角色选择及实际 Canvas 渲染无脚本错误", async 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await expect(page).toHaveTitle("星夜少女弹幕录");
+  await expect(page.locator(".brand")).toContainText("星夜少女弹幕录");
   await expect(
-    page.getByRole("heading", { name: /于星烬中.*再赴远征/ }),
+    page.getByRole("heading", { name: /星夜少女\s*弹幕录/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "开启远征" }).click();
   await expect(page.locator(".character-card")).toHaveCount(3);
@@ -229,7 +231,7 @@ test("图片上传、变换、精灵图、导出、恢复默认和导入", async
   expect(pack.assets["player.ranger"].x).toBe(12);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "导出资源包" }).click();
-  expect((await download).suggestedFilename()).toContain("资源包");
+  expect((await download).suggestedFilename()).toBe("星夜少女弹幕录-资源包.json");
   await page.getByRole("button", { name: "恢复默认", exact: true }).click();
   await expect(page.locator(".asset-editor")).toContainText("原创二次元美术");
   await page.locator("#pack-file").setInputFiles({
